@@ -11,11 +11,18 @@ function ToolPaletteWindow() {
   const [activeCategory, setActiveCategory] = useState<ToolCategory>("Cutting");
   const selectedToolId = useAppStore((state) => state.selectedToolId);
   const selectTool = useAppStore((state) => state.selectTool);
+  const pushNotification = useAppStore((state) => state.pushNotification);
 
   const toolsInCategory = useMemo(
     () => TOOLS.filter((tool) => tool.category === activeCategory),
     [activeCategory],
   );
+
+  const handleSelect = (id: string) => {
+    selectTool(id);
+    const tool = TOOLS.find((t) => t.id === id);
+    if (tool) pushNotification(`Tool Selected: ${tool.name}`, "success");
+  };
 
   return (
     <PanelFrame title="Tool Palette">
@@ -29,7 +36,7 @@ function ToolPaletteWindow() {
               key={tool.id}
               tool={tool}
               selected={tool.id === selectedToolId}
-              onSelect={selectTool}
+              onSelect={handleSelect}
             />
           ))
         )}

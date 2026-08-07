@@ -4,20 +4,25 @@ import SurgicalWorkspaceWindow from "./components/workspace/SurgicalWorkspaceWin
 import GestureCaptureWindow from "./components/gesture-capture/GestureCaptureWindow";
 import ToolPaletteWindow from "./components/tool-palette/ToolPaletteWindow";
 import ContextToolbar from "./components/context-toolbar/ContextToolbar";
+import StatusBar from "./components/status-bar/StatusBar";
+import NotificationStack from "./components/notifications/NotificationStack";
 
 function App() {
   return (
-    <AppShell
-      gestureCapture={<GestureCaptureWindow />}
-      toolPalette={<ToolPaletteWindow />}
-      contextToolbar={<ContextToolbar />}
-      workspace={<SurgicalWorkspaceWindow />}
-      statusBar={
-        <PanelFrame>
-          <p style={{ padding: "0 var(--space-3)" }}>Status bar lands in M7.</p>
-        </PanelFrame>
-      }
-    />
+    <>
+      <AppShell
+        gestureCapture={<GestureCaptureWindow />}
+        toolPalette={<ToolPaletteWindow />}
+        contextToolbar={<ContextToolbar />}
+        workspace={<SurgicalWorkspaceWindow />}
+        statusBar={
+          <PanelFrame>
+            <StatusBar />
+          </PanelFrame>
+        }
+      />
+      <NotificationStack />
+    </>
   );
 }
 

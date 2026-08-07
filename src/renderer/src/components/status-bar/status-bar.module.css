@@ -1,0 +1,47 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  height: 100%;
+  padding: 0 var(--space-4);
+  overflow-x: auto;
+}
+
+.item {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: baseline;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.label {
+  composes: text-status from "../../theme/typography.css";
+  color: var(--color-text-disabled);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.value {
+  composes: text-label from "../../theme/typography.css";
+  color: var(--color-text-primary);
+}
+
+.valueMuted {
+  composes: text-label from "../../theme/typography.css";
+  color: var(--color-text-disabled);
+}
+
+.precisionButton {
+  composes: value;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.precisionButton:hover {
+  color: var(--color-active-gesture);
+}
