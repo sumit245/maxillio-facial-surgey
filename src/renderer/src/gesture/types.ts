@@ -43,3 +43,13 @@ export interface ClassificationResult {
   gesture: GestureName;
   confidence: number;
 }
+
+/** Shared display labels — used by GestureReadout and the status bar. */
+export const GESTURE_LABEL: Record<GestureName, string> = {
+  open_hand: "Open Hand",
+  closed_fist: "Closed Fist",
+  pinch: "Pinch",
+  index_point: "Index Point",
+  palm_toward_camera: "Palm Toward Camera",
+  none: "—",
+};

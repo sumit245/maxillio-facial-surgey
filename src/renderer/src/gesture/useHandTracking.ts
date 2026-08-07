@@ -15,7 +15,7 @@ export function useHandTracking(videoRef: RefObject<HTMLVideoElement | null>, en
 
   useEffect(() => {
     if (!enabled || !landmarker) {
-      setHandLandmarks(null, null);
+      setHandLandmarks(null, null, null);
       return;
     }
 
@@ -26,8 +26,17 @@ export function useHandTracking(videoRef: RefObject<HTMLVideoElement | null>, en
       if (video && video.readyState >= 2) {
         const result = landmarker.detectForVideo(video, performance.now());
         const landmarks = result.landmarks[0] ?? null;
-        const confidence = result.handedness[0]?.[0]?.score ?? null;
-        setHandLandmarks(landmarks, confidence);
+        const handednessCategory = result.handedness[0]?.[0];
+        const confidence = handednessCategory?.score ?? null;
+        // MediaPipe's "Left"/"Right" is from the subject's own perspective
+        // (i.e. mirrored relative to a front-facing camera image) — lowercased here, not re-mirrored.
+        const handedness =
+          handednessCategory?.categoryName === "Left"
+            ? "left"
+            : handednessCategory?.categoryName === "Right"
+              ? "right"
+              : null;
+        setHandLandmarks(landmarks, confidence, handedness);
       }
       rafId = requestAnimationFrame(tick);
     };
@@ -35,7 +44,7 @@ export function useHandTracking(videoRef: RefObject<HTMLVideoElement | null>, en
 
     return () => {
       cancelAnimationFrame(rafId);
-      setHandLandmarks(null, null);
+      setHandLandmarks(null, null, null);
     };
   }, [enabled, landmarker, videoRef, setHandLandmarks]);
 }

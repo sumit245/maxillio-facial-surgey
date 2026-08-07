@@ -1,5 +1,6 @@
 import { useAppStore } from "../../store/appStore";
 import { TOOLS } from "../../data/tools";
+import { GESTURE_LABEL } from "../../gesture/types";
 import type { PrecisionLevel } from "../../types/status";
 import StatusItem from "./StatusItem";
 import styles from "./status-bar.module.css";
@@ -24,9 +25,9 @@ const CAMERA_LABEL: Record<string, string> = {
  * Always-visible status bar (ui-guidelines.md §13), items in spec order:
  * Tracking, Gesture, Camera, Selected Tool, Precision Mode, Procedure
  * Progress, Recording Status, Frame Rate, Latency. Frame Rate/Camera/
- * Selected Tool/Recording Status/Precision Mode/Tracking are live; Gesture/
- * Procedure Progress/Latency remain placeholders until the gesture
- * classifier (Gesture) and simulation modules (the rest) exist.
+ * Selected Tool/Recording Status/Precision Mode/Tracking/Gesture are live;
+ * Procedure Progress/Latency remain placeholders until the simulation
+ * modules exist.
  */
 function StatusBar() {
   const placeholder = useAppStore((state) => state.placeholderStatus);
@@ -37,9 +38,11 @@ function StatusBar() {
   const recording = useAppStore((state) => state.recording);
   const fps = useAppStore((state) => state.fps);
   const handLandmarks = useAppStore((state) => state.handLandmarks);
+  const activeGesture = useAppStore((state) => state.activeGesture);
 
   const selectedTool = TOOLS.find((tool) => tool.id === selectedToolId);
   const trackingLabel = handLandmarks ? "Tracking" : "No hand detected";
+  const gestureLabel = activeGesture ? GESTURE_LABEL[activeGesture.name] : "—";
 
   const cyclePrecision = () => {
     const nextIndex = (PRECISION_CYCLE.indexOf(precisionMode) + 1) % PRECISION_CYCLE.length;
@@ -49,9 +52,7 @@ function StatusBar() {
   return (
     <div className={styles.bar}>
       <StatusItem label="Tracking">{trackingLabel}</StatusItem>
-      <StatusItem label="Gesture" muted>
-        {placeholder.gestureLabel}
-      </StatusItem>
+      <StatusItem label="Gesture">{gestureLabel}</StatusItem>
       <StatusItem label="Camera">{CAMERA_LABEL[cameraStatus]}</StatusItem>
       <StatusItem label="Selected Tool">{selectedTool ? selectedTool.name : "None"}</StatusItem>
       <StatusItem label="Precision Mode">

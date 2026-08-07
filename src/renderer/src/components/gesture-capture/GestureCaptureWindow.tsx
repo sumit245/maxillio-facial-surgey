@@ -2,6 +2,7 @@ import { useRef } from "react";
 import PanelFrame from "../../layout/PanelFrame";
 import { useCamera } from "../../camera/useCamera";
 import { useHandTracking } from "../../gesture/useHandTracking";
+import { useGestureRecognizer } from "../../gesture/useGestureRecognizer";
 import CameraPermissionGate from "./CameraPermissionGate";
 import CameraView from "./CameraView";
 import HandSkeletonOverlay from "./HandSkeletonOverlay";
@@ -11,8 +12,10 @@ import styles from "./gesture-capture.module.css";
 function GestureCaptureWindow() {
   const { stream, status, error, requestCamera } = useCamera();
   const videoRef = useRef<HTMLVideoElement>(null);
+  const trackingEnabled = status === "active";
 
-  useHandTracking(videoRef, status === "active");
+  useHandTracking(videoRef, trackingEnabled);
+  useGestureRecognizer(trackingEnabled);
 
   return (
     <PanelFrame title="Live Gesture Capture">

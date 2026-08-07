@@ -46,13 +46,9 @@ interface AppState {
   dismissNotification: (id: string) => void;
 
   // Placeholder status-bar values — no procedure state machine or latency
-  // measurement point exists yet, these stay mocked. tracking/gestureLabel/
-  // gestureConfidence used to live here too but are now read from the real
-  // fields below instead.
+  // measurement point exists yet, these stay mocked. Tracking/Gesture/
+  // Confidence used to live here too; now read from the real fields below.
   placeholderStatus: {
-    tracking: string;
-    gestureLabel: string;
-    gestureConfidence: number | null;
     procedureProgress: string;
     latencyMs: number | null;
   };
@@ -60,7 +56,12 @@ interface AppState {
   // Real hand-tracking pipeline state (N2+)
   handLandmarks: Landmark[] | null;
   handDetectionConfidence: number | null;
-  setHandLandmarks: (landmarks: Landmark[] | null, confidence: number | null) => void;
+  handedness: "left" | "right" | null;
+  setHandLandmarks: (
+    landmarks: Landmark[] | null,
+    confidence: number | null,
+    handedness: "left" | "right" | null,
+  ) => void;
 
   // Index-fingertip position in viewport (CSS px) coordinates, used for
   // context/hover hit-testing against Window 2/4 DOM rects (N4+)
@@ -133,17 +134,15 @@ export const useAppStore = create<AppState>((set) => ({
     })),
 
   placeholderStatus: {
-    tracking: "No gesture module loaded",
-    gestureLabel: "—",
-    gestureConfidence: null,
     procedureProgress: "No procedure loaded",
     latencyMs: null,
   },
 
   handLandmarks: null,
   handDetectionConfidence: null,
-  setHandLandmarks: (landmarks, confidence) =>
-    set({ handLandmarks: landmarks, handDetectionConfidence: confidence }),
+  handedness: null,
+  setHandLandmarks: (landmarks, confidence, handedness) =>
+    set({ handLandmarks: landmarks, handDetectionConfidence: confidence, handedness }),
 
   handScreenPoint: null,
   setHandScreenPoint: (point) => set({ handScreenPoint: point }),
