@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-electron/
+out/
+build/
+release/
+*.log
+.DS_Store
+.env
+.env.local
+.vite/
+*.local
