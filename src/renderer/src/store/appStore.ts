@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import type { CameraStatus } from "../camera/types";
 import type { AppNotification, PrecisionLevel } from "../types/status";
+import type { Landmark, GestureEvent } from "../gesture/types";
+import type { InteractionContext, Intent, SimEvent } from "../interaction/types";
 
 export interface CameraApi {
   reset: () => void;
@@ -43,9 +45,10 @@ interface AppState {
   pushNotification: (message: string, severity?: AppNotification["severity"]) => void;
   dismissNotification: (id: string) => void;
 
-  // Placeholder status-bar values — no gesture/simulation module exists yet.
-  // Kept together and clearly named so wiring in real values later is a
-  // targeted diff rather than a layout change.
+  // Placeholder status-bar values — no procedure state machine or latency
+  // measurement point exists yet, these stay mocked. tracking/gestureLabel/
+  // gestureConfidence used to live here too but are now read from the real
+  // fields below instead.
   placeholderStatus: {
     tracking: string;
     gestureLabel: string;
@@ -53,6 +56,45 @@ interface AppState {
     procedureProgress: string;
     latencyMs: number | null;
   };
+
+  // Real hand-tracking pipeline state (N2+)
+  handLandmarks: Landmark[] | null;
+  handDetectionConfidence: number | null;
+  setHandLandmarks: (landmarks: Landmark[] | null, confidence: number | null) => void;
+
+  // Index-fingertip position in viewport (CSS px) coordinates, used for
+  // context/hover hit-testing against Window 2/4 DOM rects (N4+)
+  handScreenPoint: { x: number; y: number } | null;
+  setHandScreenPoint: (point: { x: number; y: number } | null) => void;
+
+  // Current confirmed/held gesture, or null (N3+)
+  activeGesture: GestureEvent | null;
+  setActiveGesture: (gesture: GestureEvent | null) => void;
+
+  // Current interaction context (N4+)
+  interactionContext: InteractionContext;
+  setInteractionContext: (context: InteractionContext) => void;
+
+  // Last resolved intent (N4+)
+  activeIntent: Intent | null;
+  setActiveIntent: (intent: Intent | null) => void;
+
+  // Window 4 canvas bounding rect, refreshed by useInteractionContext (N4+)
+  canvasRect: DOMRect | null;
+  setCanvasRect: (rect: DOMRect | null) => void;
+
+  // Tool proxy in the Window 4 scene (N6+)
+  toolProxyActive: boolean;
+  toolProxyPosition: [number, number, number] | null;
+  collisionActive: boolean;
+  setToolProxyActive: (active: boolean) => void;
+  setToolProxyPosition: (position: [number, number, number] | null) => void;
+  setCollisionActive: (active: boolean) => void;
+
+  // Event log (simulation-engine.md §24) — same append-only pattern as
+  // notifications, not a new pub/sub library.
+  events: SimEvent[];
+  pushEvent: (type: SimEvent["type"], payload: unknown) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -97,4 +139,37 @@ export const useAppStore = create<AppState>((set) => ({
     procedureProgress: "No procedure loaded",
     latencyMs: null,
   },
+
+  handLandmarks: null,
+  handDetectionConfidence: null,
+  setHandLandmarks: (landmarks, confidence) =>
+    set({ handLandmarks: landmarks, handDetectionConfidence: confidence }),
+
+  handScreenPoint: null,
+  setHandScreenPoint: (point) => set({ handScreenPoint: point }),
+
+  activeGesture: null,
+  setActiveGesture: (gesture) => set({ activeGesture: gesture }),
+
+  interactionContext: { kind: "idle" },
+  setInteractionContext: (context) => set({ interactionContext: context }),
+
+  activeIntent: null,
+  setActiveIntent: (intent) => set({ activeIntent: intent }),
+
+  canvasRect: null,
+  setCanvasRect: (rect) => set({ canvasRect: rect }),
+
+  toolProxyActive: false,
+  toolProxyPosition: null,
+  collisionActive: false,
+  setToolProxyActive: (active) => set({ toolProxyActive: active }),
+  setToolProxyPosition: (position) => set({ toolProxyPosition: position }),
+  setCollisionActive: (active) => set({ collisionActive: active }),
+
+  events: [],
+  pushEvent: (type, payload) =>
+    set((state) => ({
+      events: [...state.events, { id: crypto.randomUUID(), type, payload, timestamp: Date.now() }],
+    })),
 }));

@@ -3,19 +3,24 @@ import styles from "./gesture-capture.module.css";
 
 /**
  * Confidence / gesture / tracking / frame-rate readout in the layout slots
- * ui-guidelines.md §14/§18 describe. Tracking and gesture values are
- * placeholders until the gesture-recognition module exists; frame rate is
- * the one genuinely live value (from Window 4's render loop).
+ * ui-guidelines.md §14/§18 describe. Tracking and Confidence are real
+ * (from MediaPipe's per-frame hand detection). Active Gesture stays a
+ * placeholder until the gesture classifier lands (N3). Frame rate is
+ * genuinely live from Window 4's render loop.
  */
 function GestureReadout() {
   const fps = useAppStore((state) => state.fps);
   const placeholder = useAppStore((state) => state.placeholderStatus);
+  const handLandmarks = useAppStore((state) => state.handLandmarks);
+  const handDetectionConfidence = useAppStore((state) => state.handDetectionConfidence);
+
+  const trackingLabel = handLandmarks ? "Tracking" : "No hand detected";
 
   return (
     <div className={styles.readout}>
       <div className={styles.readoutItem}>
         <span className={styles.readoutLabel}>Tracking</span>
-        <span className={styles.readoutValue}>{placeholder.tracking}</span>
+        <span className={styles.readoutValue}>{trackingLabel}</span>
       </div>
       <div className={styles.readoutItem}>
         <span className={styles.readoutLabel}>Active Gesture</span>
@@ -24,7 +29,7 @@ function GestureReadout() {
       <div className={styles.readoutItem}>
         <span className={styles.readoutLabel}>Confidence</span>
         <span className={styles.readoutValue}>
-          {placeholder.gestureConfidence === null ? "—" : `${placeholder.gestureConfidence}%`}
+          {handDetectionConfidence === null ? "—" : `${Math.round(handDetectionConfidence * 100)}%`}
         </span>
       </div>
       <div className={styles.readoutItem}>

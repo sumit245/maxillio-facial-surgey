@@ -1,17 +1,21 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import styles from "./gesture-capture.module.css";
 
 interface CameraViewProps {
   stream: MediaStream;
+  videoRef?: RefObject<HTMLVideoElement | null>;
+  children?: ReactNode;
 }
 
 /**
- * Binds the shared MediaStream to a <video> element for display. No
- * overlay (hand skeleton) yet — that's added once a gesture module reads
- * frames from the same stream via useCamera().
+ * Binds the shared MediaStream to a <video> element for display. Accepts an
+ * external videoRef so a sibling gesture-tracking pipeline can read frames
+ * from the same element MediaPipe needs, and a children slot so the hand
+ * skeleton overlay can render inside the same positioned wrapper.
  */
-function CameraView({ stream }: CameraViewProps) {
-  const videoRef = useRef<HTMLVideoElement>(null);
+function CameraView({ stream, videoRef: externalRef, children }: CameraViewProps) {
+  const internalRef = useRef<HTMLVideoElement>(null);
+  const videoRef = externalRef ?? internalRef;
 
   useEffect(() => {
     const video = videoRef.current;
@@ -23,11 +27,12 @@ function CameraView({ stream }: CameraViewProps) {
         video.srcObject = null;
       }
     };
-  }, [stream]);
+  }, [stream, videoRef]);
 
   return (
     <div className={styles.videoWrap}>
       <video ref={videoRef} className={styles.video} autoPlay muted playsInline />
+      {children}
     </div>
   );
 }
