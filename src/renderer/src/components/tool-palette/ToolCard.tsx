@@ -57,6 +57,9 @@ interface ToolCardProps {
   tool: Tool;
   selected: boolean;
   onSelect: (id: string) => void;
+  /** Programmatic hover from the gesture pipeline (a hand isn't a real
+   * mouse event) — reuses the same visual treatment as CSS :hover. */
+  hovered?: boolean;
 }
 
 /**
@@ -65,7 +68,7 @@ interface ToolCardProps {
  * Unavailable=Dark Gray, Error=Red — hover/inactive handled in CSS,
  * selected/unavailable/error reflected here).
  */
-function ToolCard({ tool, selected, onSelect }: ToolCardProps) {
+function ToolCard({ tool, selected, onSelect, hovered }: ToolCardProps) {
   const Icon = ICONS[tool.icon];
   const unavailable = tool.availability === "unavailable";
   const errored = tool.status === "error";
@@ -74,6 +77,7 @@ function ToolCard({ tool, selected, onSelect }: ToolCardProps) {
     styles.card,
     selected ? styles.cardSelected : "",
     unavailable ? styles.cardUnavailable : "",
+    hovered && !selected && !unavailable ? styles.cardHovered : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -91,6 +95,7 @@ function ToolCard({ tool, selected, onSelect }: ToolCardProps) {
       className={cardClassName}
       disabled={unavailable}
       title={tool.tooltip}
+      data-tool-card-id={tool.id}
       onClick={() => onSelect(tool.id)}
     >
       <span className={styles.icon}>

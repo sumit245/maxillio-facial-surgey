@@ -57,7 +57,8 @@
   text-align: left;
 }
 
-.card:hover:not(.cardUnavailable) {
+.card:hover:not(.cardUnavailable),
+.cardHovered {
   border-color: var(--color-tool-hover);
 }
 

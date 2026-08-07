@@ -12,6 +12,9 @@ function ToolPaletteWindow() {
   const selectedToolId = useAppStore((state) => state.selectedToolId);
   const selectTool = useAppStore((state) => state.selectTool);
   const pushNotification = useAppStore((state) => state.pushNotification);
+  const interactionContext = useAppStore((state) => state.interactionContext);
+  const hoveredToolId =
+    interactionContext.kind === "tool-selection" ? interactionContext.hoveredToolId : null;
 
   const toolsInCategory = useMemo(
     () => TOOLS.filter((tool) => tool.category === activeCategory),
@@ -27,7 +30,7 @@ function ToolPaletteWindow() {
   return (
     <PanelFrame title="Tool Palette">
       <ToolCategoryTabs active={activeCategory} onSelect={setActiveCategory} />
-      <div className={styles.cardList}>
+      <div className={styles.cardList} data-window="tool-palette">
         {toolsInCategory.length === 0 ? (
           <p className={styles.emptyState}>No tools in this category yet.</p>
         ) : (
@@ -36,6 +39,7 @@ function ToolPaletteWindow() {
               key={tool.id}
               tool={tool}
               selected={tool.id === selectedToolId}
+              hovered={tool.id === hoveredToolId}
               onSelect={handleSelect}
             />
           ))
