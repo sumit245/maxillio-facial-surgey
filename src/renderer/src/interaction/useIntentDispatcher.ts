@@ -8,8 +8,10 @@ import { TOOLS } from "../data/tools";
  * to the real action it maps to. Only acts on the single frame a gesture
  * transitions to "confirmed" (not on every subsequent "held" frame) so
  * e.g. holding a pinch doesn't re-select the same tool every tick.
- * spawn-or-move-tool-proxy isn't dispatched yet — its scene-side consumer
- * doesn't exist until the next change.
+ * spawn-or-move-tool-proxy just flips a boolean gate — the actual
+ * per-frame following/collision logic lives in HandToolProjector.tsx
+ * (mounted in the Window 4 scene), driven by handScreenPoint which
+ * updates continuously regardless of gesture lifecycle state.
  */
 export function useIntentDispatcher(enabled: boolean) {
   const activeGesture = useAppStore((state) => state.activeGesture);
@@ -19,10 +21,12 @@ export function useIntentDispatcher(enabled: boolean) {
   const cameraApi = useAppStore((state) => state.cameraApi);
   const selectTool = useAppStore((state) => state.selectTool);
   const pushNotification = useAppStore((state) => state.pushNotification);
+  const setToolProxyActive = useAppStore((state) => state.setToolProxyActive);
 
   useEffect(() => {
     if (!enabled || !activeGesture) {
       setActiveIntent(null);
+      setToolProxyActive(false);
       return;
     }
     if (activeGesture.state !== "confirmed") return;
@@ -40,6 +44,8 @@ export function useIntentDispatcher(enabled: boolean) {
       selectTool(toolId);
       const tool = TOOLS.find((t) => t.id === toolId);
       if (tool) pushNotification(`Tool Selected: ${tool.name}`, "success");
+    } else if (intent.name === "spawn-or-move-tool-proxy") {
+      setToolProxyActive(true);
     }
 
     setActiveIntent({ ...intent, status: "dispatched" });
@@ -53,5 +59,6 @@ export function useIntentDispatcher(enabled: boolean) {
     cameraApi,
     selectTool,
     pushNotification,
+    setToolProxyActive,
   ]);
 }

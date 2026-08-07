@@ -3,6 +3,8 @@ import CameraRig from "./CameraRig";
 import SceneLights from "./SceneLights";
 import ReferenceGrid from "./ReferenceGrid";
 import PatientPlaceholder from "./PatientPlaceholder";
+import SurgicalTools from "./SurgicalTools";
+import HandToolProjector from "./HandToolProjector";
 import FrameRateProbe from "./FrameRateProbe";
 
 /**
@@ -11,7 +13,7 @@ import FrameRateProbe from "./FrameRateProbe";
  *   ├── Camera            → CameraRig
  *   ├── Lights            → SceneLights
  *   ├── Patient            → PatientPlaceholder (stand-in until real anatomy exists)
- *   ├── Surgical Tools     → (future — not built this milestone)
+ *   ├── Surgical Tools     → SurgicalTools (hand-driven proxy) + HandToolProjector (projection/collision, renders nothing)
  *   ├── Measurements       → (future — not built this milestone)
  *   ├── Annotations        → (future — not built this milestone)
  *   └── Helpers            → ReferenceGrid
@@ -24,6 +26,8 @@ function Scene() {
       <CameraRig />
       <SceneLights />
       <PatientPlaceholder />
+      <SurgicalTools />
+      <HandToolProjector />
       <ReferenceGrid />
       <FrameRateProbe />
     </Canvas>
