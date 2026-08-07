@@ -3,17 +3,14 @@ import PanelFrame from "./layout/PanelFrame";
 import SurgicalWorkspaceWindow from "./components/workspace/SurgicalWorkspaceWindow";
 import GestureCaptureWindow from "./components/gesture-capture/GestureCaptureWindow";
 import ToolPaletteWindow from "./components/tool-palette/ToolPaletteWindow";
+import ContextToolbar from "./components/context-toolbar/ContextToolbar";
 
 function App() {
   return (
     <AppShell
       gestureCapture={<GestureCaptureWindow />}
       toolPalette={<ToolPaletteWindow />}
-      contextToolbar={
-        <PanelFrame title="Window 3 — Context Toolbar">
-          <p style={{ padding: "var(--space-3)" }}>Toolbar actions land in M6.</p>
-        </PanelFrame>
-      }
+      contextToolbar={<ContextToolbar />}
       workspace={<SurgicalWorkspaceWindow />}
       statusBar={
         <PanelFrame>

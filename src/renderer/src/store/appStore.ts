@@ -2,6 +2,12 @@ import { create } from "zustand";
 import type { CameraStatus } from "../camera/types";
 import type { AppNotification, PrecisionLevel } from "../types/status";
 
+export interface CameraApi {
+  reset: () => void;
+  zoomStep: () => void;
+  rotateStep: () => void;
+}
+
 interface AppState {
   // Tool selection (tool-specification.md §5/§25: only one active tool)
   selectedToolId: string | null;
@@ -23,8 +29,8 @@ interface AppState {
   // Imperative bridge so Window 3 (Context Toolbar) can drive the Window 4
   // camera (zoom/rotate/reset) without either component holding a direct
   // reference to the other. CameraRig registers itself here on mount.
-  cameraApi: { reset: () => void } | null;
-  setCameraApi: (api: { reset: () => void } | null) => void;
+  cameraApi: CameraApi | null;
+  setCameraApi: (api: CameraApi | null) => void;
 
   // Mirrors useCamera()'s state so the status bar can read it without the hook
   cameraStatus: CameraStatus;
