@@ -1,0 +1,33 @@
+import { Canvas } from "@react-three/fiber";
+import CameraRig from "./CameraRig";
+import SceneLights from "./SceneLights";
+import ReferenceGrid from "./ReferenceGrid";
+import PatientPlaceholder from "./PatientPlaceholder";
+import FrameRateProbe from "./FrameRateProbe";
+
+/**
+ * Window 4's scene graph root. Mirrors simulation-engine.md §7:
+ *   Scene
+ *   ├── Camera            → CameraRig
+ *   ├── Lights            → SceneLights
+ *   ├── Patient            → PatientPlaceholder (stand-in until real anatomy exists)
+ *   ├── Surgical Tools     → (future — not built this milestone)
+ *   ├── Measurements       → (future — not built this milestone)
+ *   ├── Annotations        → (future — not built this milestone)
+ *   └── Helpers            → ReferenceGrid
+ * Kept as a flat composition of real components today; no generic
+ * scene-node abstraction is introduced ahead of actual requirements.
+ */
+function Scene() {
+  return (
+    <Canvas shadows gl={{ antialias: true }} style={{ background: "#242424" }}>
+      <CameraRig />
+      <SceneLights />
+      <PatientPlaceholder />
+      <ReferenceGrid />
+      <FrameRateProbe />
+    </Canvas>
+  );
+}
+
+export default Scene;

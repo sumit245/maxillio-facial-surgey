@@ -1,5 +1,6 @@
 import AppShell from "./layout/AppShell";
 import PanelFrame from "./layout/PanelFrame";
+import SurgicalWorkspaceWindow from "./components/workspace/SurgicalWorkspaceWindow";
 
 function App() {
   return (
@@ -19,11 +20,7 @@ function App() {
           <p style={{ padding: "var(--space-3)" }}>Toolbar actions land in M6.</p>
         </PanelFrame>
       }
-      workspace={
-        <PanelFrame title="Window 4 — Surgery Simulation" variant="workspace">
-          <p style={{ padding: "var(--space-3)" }}>3D scene lands in M3.</p>
-        </PanelFrame>
-      }
+      workspace={<SurgicalWorkspaceWindow />}
       statusBar={
         <PanelFrame>
           <p style={{ padding: "0 var(--space-3)" }}>Status bar lands in M7.</p>
