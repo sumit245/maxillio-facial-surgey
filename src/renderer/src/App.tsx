@@ -1,15 +1,12 @@
 import AppShell from "./layout/AppShell";
 import PanelFrame from "./layout/PanelFrame";
 import SurgicalWorkspaceWindow from "./components/workspace/SurgicalWorkspaceWindow";
+import GestureCaptureWindow from "./components/gesture-capture/GestureCaptureWindow";
 
 function App() {
   return (
     <AppShell
-      gestureCapture={
-        <PanelFrame title="Window 1 — Live Gesture Capture">
-          <p style={{ padding: "var(--space-3)" }}>Camera feed lands in M4.</p>
-        </PanelFrame>
-      }
+      gestureCapture={<GestureCaptureWindow />}
       toolPalette={
         <PanelFrame title="Window 2 — Tool Palette">
           <p style={{ padding: "var(--space-3)" }}>Tool cards land in M5.</p>
