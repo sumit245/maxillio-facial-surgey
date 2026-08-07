@@ -1,0 +1,47 @@
+/*
+ * Design tokens — exact values from ui-guidelines.md §8.
+ * Tool-highlight and severity colors not pinned to a specific hex in the
+ * docs (hover/inactive/unavailable) use reasonable values consistent with
+ * the rest of the dark palette; they're isolated here so they're easy to
+ * revisit against real UI review later.
+ */
+:root {
+  /* Backgrounds */
+  --color-bg-shell: #1b1b1b; /* app shell background */
+  --color-bg-workspace: #242424; /* Window 4 (3D workspace) background */
+  --color-bg-panel: #2d2d2d; /* Windows 1-3 + status bar panel background */
+
+  /* Semantic / status colors */
+  --color-selected: #4caf50; /* selected tool, success */
+  --color-active-gesture: #00bcd4;
+  --color-warning: #ffc107;
+  --color-error: #f44336;
+  --color-success: #4caf50;
+
+  /* Tool highlight states (ui-guidelines.md §16) — not individually
+     hex-pinned in the spec beyond selected/error, chosen to fit the palette */
+  --color-tool-inactive: #6b6b6b;
+  --color-tool-hover: #2979ff;
+  --color-tool-selected: var(--color-selected);
+  --color-tool-unavailable: #3a3a3a;
+  --color-tool-error: var(--color-error);
+
+  /* Text */
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #cccccc;
+  --color-text-disabled: #777777;
+
+  /* Borders / dividers derived from panel background for subtle separation */
+  --color-border: #3a3a3a;
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+}

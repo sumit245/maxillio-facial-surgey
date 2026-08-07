@@ -1,0 +1,35 @@
+/* Typography — ui-guidelines.md §9 */
+:root {
+  --font-family: "Inter", "Roboto", "Segoe UI", Helvetica, sans-serif;
+
+  --font-size-heading: 24px;
+  --font-size-subheading: 18px;
+  --font-size-body: 14px;
+  --font-size-label: 12px;
+  --font-size-status: 11px;
+}
+
+.text-heading {
+  font-size: var(--font-size-heading);
+  font-weight: 600;
+}
+
+.text-subheading {
+  font-size: var(--font-size-subheading);
+  font-weight: 600;
+}
+
+.text-body {
+  font-size: var(--font-size-body);
+  font-weight: 400;
+}
+
+.text-label {
+  font-size: var(--font-size-label);
+  font-weight: 500;
+}
+
+.text-status {
+  font-size: var(--font-size-status);
+  font-weight: 400;
+}
