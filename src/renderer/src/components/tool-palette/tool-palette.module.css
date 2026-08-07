@@ -91,7 +91,7 @@
 
 .cardMeta {
   composes: text-label from "../../theme/typography.css";
-  color: var(--color-text-disabled);
+  color: var(--color-text-secondary);
 }
 
 .statusDot {
