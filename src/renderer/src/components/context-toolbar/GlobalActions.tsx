@@ -1,5 +1,7 @@
+import { useCallback, useEffect } from "react";
 import { Undo2, Redo2, ZoomIn, RotateCw, RefreshCw, Camera, Video, HelpCircle } from "lucide-react";
 import { useAppStore } from "../../store/appStore";
+import type { ToolbarActionId } from "../../interaction/types";
 import type { SessionState, SessionToolMark } from "../../../../shared/session";
 import styles from "./context-toolbar.module.css";
 
@@ -19,14 +21,28 @@ interface GlobalActionsProps {
  * button, per this project's app-managed-location decision; loading
  * happens automatically on the next launch (useSessionPersistence).
  * Undo/Redo are still inert — no command history exists yet.
+ *
+ * Each button also has a data-toolbar-action-id, hit-tested by
+ * useInteractionContext.ts the same way Window 2's tool cards are
+ * (data-tool-card-id) — a hand pinching a hovered button dispatches
+ * "activate-toolbar-action" (useIntentDispatcher.ts), which calls
+ * whatever this component registered for that id below, so pinch and
+ * real click always do exactly the same thing.
  */
 function GlobalActions({ helpOpen, onToggleHelp }: GlobalActionsProps) {
   const cameraApi = useAppStore((state) => state.cameraApi);
   const recording = useAppStore((state) => state.recording);
   const toggleRecording = useAppStore((state) => state.toggleRecording);
   const pushNotification = useAppStore((state) => state.pushNotification);
+  const registerToolbarAction = useAppStore((state) => state.registerToolbarAction);
+  const leftContext = useAppStore((state) => state.hands.left.interactionContext);
+  const rightContext = useAppStore((state) => state.hands.right.interactionContext);
 
-  const onSaveSnapshot = async () => {
+  const hoveredActionId =
+    (rightContext.kind === "toolbar-interaction" ? rightContext.hoveredActionId : null) ??
+    (leftContext.kind === "toolbar-interaction" ? leftContext.hoveredActionId : null);
+
+  const onSaveSnapshot = useCallback(async () => {
     // window.api only exists inside a real Electron renderer — see
     // useSessionPersistence.ts's matching guard.
     if (!window.api?.session) {
@@ -56,40 +72,94 @@ function GlobalActions({ helpOpen, onToggleHelp }: GlobalActionsProps) {
     } catch {
       pushNotification("Failed to save session", "error");
     }
-  };
+  }, [pushNotification]);
+
+  useEffect(() => {
+    registerToolbarAction("undo", () => {});
+    registerToolbarAction("redo", () => {});
+    registerToolbarAction("zoom", () => useAppStore.getState().cameraApi?.zoomStep());
+    registerToolbarAction("rotate", () => useAppStore.getState().cameraApi?.rotateStep());
+    registerToolbarAction("reset-camera", () => useAppStore.getState().cameraApi?.reset());
+    registerToolbarAction("save-snapshot", onSaveSnapshot);
+    registerToolbarAction("record", () => useAppStore.getState().toggleRecording());
+    registerToolbarAction("help", onToggleHelp);
+  }, [registerToolbarAction, onSaveSnapshot, onToggleHelp]);
+
+  const buttonClassName = (id: ToolbarActionId, active?: boolean) =>
+    [styles.button, active ? styles.buttonActive : "", !active && hoveredActionId === id ? styles.buttonHovered : ""]
+      .filter(Boolean)
+      .join(" ");
 
   return (
-    <div className={styles.globalActions}>
-      <button type="button" className={styles.button} title="Undo" onClick={() => {}}>
+    <div className={styles.globalActions} data-window="context-toolbar">
+      <button
+        type="button"
+        className={buttonClassName("undo")}
+        title="Undo"
+        data-toolbar-action-id="undo"
+        onClick={() => {}}
+      >
         <Undo2 size={16} strokeWidth={1.75} />
       </button>
-      <button type="button" className={styles.button} title="Redo" onClick={() => {}}>
+      <button
+        type="button"
+        className={buttonClassName("redo")}
+        title="Redo"
+        data-toolbar-action-id="redo"
+        onClick={() => {}}
+      >
         <Redo2 size={16} strokeWidth={1.75} />
       </button>
-      <button type="button" className={styles.button} title="Zoom" onClick={() => cameraApi?.zoomStep()}>
+      <button
+        type="button"
+        className={buttonClassName("zoom")}
+        title="Zoom"
+        data-toolbar-action-id="zoom"
+        onClick={() => cameraApi?.zoomStep()}
+      >
         <ZoomIn size={16} strokeWidth={1.75} />
       </button>
-      <button type="button" className={styles.button} title="Rotate" onClick={() => cameraApi?.rotateStep()}>
+      <button
+        type="button"
+        className={buttonClassName("rotate")}
+        title="Rotate"
+        data-toolbar-action-id="rotate"
+        onClick={() => cameraApi?.rotateStep()}
+      >
         <RotateCw size={16} strokeWidth={1.75} />
       </button>
-      <button type="button" className={styles.button} title="Reset Camera" onClick={() => cameraApi?.reset()}>
+      <button
+        type="button"
+        className={buttonClassName("reset-camera")}
+        title="Reset Camera"
+        data-toolbar-action-id="reset-camera"
+        onClick={() => cameraApi?.reset()}
+      >
         <RefreshCw size={16} strokeWidth={1.75} />
       </button>
-      <button type="button" className={styles.button} title="Save Snapshot" onClick={onSaveSnapshot}>
+      <button
+        type="button"
+        className={buttonClassName("save-snapshot")}
+        title="Save Snapshot"
+        data-toolbar-action-id="save-snapshot"
+        onClick={onSaveSnapshot}
+      >
         <Camera size={16} strokeWidth={1.75} />
       </button>
       <button
         type="button"
-        className={`${styles.button} ${recording ? styles.buttonActive : ""}`}
+        className={buttonClassName("record", recording)}
         title={recording ? "Recording… (click to stop)" : "Record Session"}
+        data-toolbar-action-id="record"
         onClick={toggleRecording}
       >
         <Video size={16} strokeWidth={1.75} />
       </button>
       <button
         type="button"
-        className={`${styles.button} ${helpOpen ? styles.buttonActive : ""}`}
+        className={buttonClassName("help", helpOpen)}
         title="Help"
+        data-toolbar-action-id="help"
         onClick={onToggleHelp}
       >
         <HelpCircle size={16} strokeWidth={1.75} />

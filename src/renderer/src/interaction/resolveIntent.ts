@@ -24,6 +24,18 @@ export function resolveIntent(gesture: GestureEvent, context: InteractionContext
     };
   }
 
+  if (gesture.name === "pinch" && context.kind === "toolbar-interaction" && context.hoveredActionId) {
+    return {
+      intentId: crypto.randomUUID(),
+      name: "activate-toolbar-action",
+      sourceGestureId: gesture.gestureId,
+      priority: 0,
+      confidence: gesture.confidence,
+      status: "pending",
+      payload: { actionId: context.hoveredActionId },
+    };
+  }
+
   if (gesture.name === "pinch" && context.kind === "tool-selection" && context.hoveredToolId) {
     return {
       intentId: crypto.randomUUID(),

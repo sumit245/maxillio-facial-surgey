@@ -2,7 +2,13 @@ import { create } from "zustand";
 import type { CameraStatus } from "../camera/types";
 import type { AppNotification, PrecisionLevel } from "../types/status";
 import { EMPTY_HAND_SLOT, type Hand, type HandSlot, type Landmark, type GestureEvent } from "../gesture/types";
-import { interactionContextsEqual, type InteractionContext, type Intent, type SimEvent } from "../interaction/types";
+import {
+  interactionContextsEqual,
+  type InteractionContext,
+  type Intent,
+  type SimEvent,
+  type ToolbarActionId,
+} from "../interaction/types";
 import type { ToolContactState } from "../scene/toolContactState";
 import type { ToolMark } from "../types/patient";
 
@@ -55,6 +61,14 @@ interface AppState {
   // reference to the other. CameraRig registers itself here on mount.
   cameraApi: CameraApi | null;
   setCameraApi: (api: CameraApi | null) => void;
+
+  // Same imperative-bridge pattern (P5) so a hand pinching a hovered
+  // toolbar button (useIntentDispatcher.ts's "activate-toolbar-action"
+  // intent) can invoke that button's real action without either side
+  // holding a direct reference — GlobalActions.tsx registers its 8
+  // callbacks here on mount, identical whether triggered by click or pinch.
+  toolbarActions: Partial<Record<ToolbarActionId, () => void>>;
+  registerToolbarAction: (id: ToolbarActionId, action: () => void) => void;
 
   // Mirrors useCamera()'s state so the status bar can read it without the hook
   cameraStatus: CameraStatus;
@@ -161,6 +175,10 @@ export const useAppStore = create<AppState>((set) => ({
 
   cameraApi: null,
   setCameraApi: (api) => set({ cameraApi: api }),
+
+  toolbarActions: {},
+  registerToolbarAction: (id, action) =>
+    set((state) => ({ toolbarActions: { ...state.toolbarActions, [id]: action } })),
 
   cameraStatus: "idle",
   cameraError: null,

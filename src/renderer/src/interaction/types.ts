@@ -1,13 +1,26 @@
 import type { ToolId } from "../types/tool";
 
+/** Window 3's 8 global-action buttons (GlobalActions.tsx) — one stable id
+ * per button, used for both hand hit-testing (data-toolbar-action-id) and
+ * the toolbarActions registry (appStore.ts). */
+export type ToolbarActionId =
+  | "undo"
+  | "redo"
+  | "zoom"
+  | "rotate"
+  | "reset-camera"
+  | "save-snapshot"
+  | "record"
+  | "help";
+
 /**
- * interaction-model.md §7 — only one context active at a time. This
- * milestone only needs these four; Measurement/Annotation/Procedure/Session
- * contexts stay future.
+ * interaction-model.md §7 — only one context active at a time (per hand).
+ * Measurement/Annotation/Procedure/Session contexts stay future.
  */
 export type InteractionContext =
   | { kind: "idle" }
   | { kind: "tool-selection"; hoveredToolId: ToolId | null }
+  | { kind: "toolbar-interaction"; hoveredActionId: ToolbarActionId | null }
   | { kind: "camera-navigation" }
   | { kind: "anatomy-interaction" };
 
@@ -26,10 +39,13 @@ export function interactionContextsEqual(a: InteractionContext, b: InteractionCo
   if (a.kind === "tool-selection" && b.kind === "tool-selection") {
     return a.hoveredToolId === b.hoveredToolId;
   }
+  if (a.kind === "toolbar-interaction" && b.kind === "toolbar-interaction") {
+    return a.hoveredActionId === b.hoveredActionId;
+  }
   return true;
 }
 
-export type IntentName = "reset-camera" | "select-tool" | "spawn-or-move-tool-proxy";
+export type IntentName = "reset-camera" | "select-tool" | "spawn-or-move-tool-proxy" | "activate-toolbar-action";
 
 /** Field names follow data-model.md §18's Intent entity. */
 export interface Intent {
@@ -39,7 +55,7 @@ export interface Intent {
   priority: number;
   confidence: number;
   status: "pending" | "dispatched";
-  payload?: { toolId?: ToolId };
+  payload?: { toolId?: ToolId; actionId?: ToolbarActionId };
 }
 
 /** simulation-engine.md §24 event system — append-only, same pattern as

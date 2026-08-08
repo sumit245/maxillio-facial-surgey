@@ -1,6 +1,7 @@
 import { useEffect, type RefObject } from "react";
 import { useAppStore } from "../store/appStore";
 import type { Hand, Landmark } from "../gesture/types";
+import type { ToolbarActionId } from "./types";
 
 function pointInRect(point: { x: number; y: number }, rect: DOMRect): boolean {
   return point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom;
@@ -10,14 +11,14 @@ function pointInRect(point: { x: number; y: number }, rect: DOMRect): boolean {
  * interaction-model.md §7 — only one context active at a time per hand.
  * Derives each hand's context from its index-fingertip position (converted
  * to viewport coordinates via the video's own bounding rect) hit-tested
- * against Window 4's canvas and Window 2's tool-palette region. Window 2
- * is DOM (data-window="tool-palette" on its scroll region, data-tool-
- * card-id on each card), Window 4 is a <canvas> — two different hit-
- * testing mechanisms because they're two different kinds of elements.
- * Window 3 (toolbar) hit-testing lands in P5.
+ * against Window 4's canvas, Window 2's tool-palette region, and Window 3's
+ * context-toolbar region. Window 2/3 are DOM (data-window="tool-palette"/
+ * "context-toolbar" on their container, data-tool-card-id/data-toolbar-
+ * action-id on each item), Window 4 is a <canvas> — two different
+ * hit-testing mechanisms because they're two different kinds of elements.
  *
- * The canvas/tool-palette DOM lookups happen once per effect run (not once
- * per hand) since Window 4 has one canvas and Window 2 one palette
+ * The canvas/tool-palette/toolbar DOM lookups happen once per effect run
+ * (not once per hand) since each window has exactly one such element
  * regardless of hand count — only the per-hand screen-point and hit-test
  * comparison repeats.
  */
@@ -36,6 +37,8 @@ export function useInteractionContext(videoRef: RefObject<HTMLVideoElement | nul
     setCanvasRect(canvasRect);
     const toolPaletteRegion = document.querySelector('[data-window="tool-palette"]');
     const toolPaletteRect = toolPaletteRegion?.getBoundingClientRect() ?? null;
+    const toolbarRegion = document.querySelector('[data-window="context-toolbar"]');
+    const toolbarRect = toolbarRegion?.getBoundingClientRect() ?? null;
 
     const deriveForHand = (hand: Hand, handLandmarks: Landmark[] | null) => {
       if (!enabled || !handLandmarks) {
@@ -68,6 +71,18 @@ export function useInteractionContext(videoRef: RefObject<HTMLVideoElement | nul
           }
         }
         setInteractionContext(hand, { kind: "tool-selection", hoveredToolId });
+        return;
+      }
+
+      if (toolbarRect && pointInRect(screenPoint, toolbarRect)) {
+        let hoveredActionId: ToolbarActionId | null = null;
+        for (const button of document.querySelectorAll<HTMLElement>("[data-toolbar-action-id]")) {
+          if (pointInRect(screenPoint, button.getBoundingClientRect())) {
+            hoveredActionId = (button.dataset.toolbarActionId as ToolbarActionId) ?? null;
+            break;
+          }
+        }
+        setInteractionContext(hand, { kind: "toolbar-interaction", hoveredActionId });
         return;
       }
 

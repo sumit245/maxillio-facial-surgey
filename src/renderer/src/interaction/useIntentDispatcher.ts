@@ -10,8 +10,12 @@ import type { InteractionContext } from "./types";
  * dispatches it to the real action it maps to. Only acts on the single
  * frame a gesture transitions to "confirmed" (not on every subsequent
  * "held" frame) so e.g. holding a pinch doesn't re-select the same tool
- * every tick. reset-camera/select-tool need no arbitration between hands —
- * either can trigger them independently.
+ * every tick. reset-camera/select-tool/activate-toolbar-action need no
+ * arbitration between hands — either can trigger them independently.
+ * activate-toolbar-action just looks up and calls whatever GlobalActions.tsx
+ * registered for that button id in appStore.toolbarActions (the same
+ * imperative-bridge pattern already used for cameraApi) — a hand pinching
+ * a hovered toolbar button does exactly what a real click would.
  *
  * spawn-or-move-tool-proxy is the one intent needing arbitration:
  * interaction-model.md §15 guarantees only one active tool globally, so
@@ -79,6 +83,8 @@ export function useIntentDispatcher(enabled: boolean) {
         // left's gesture is still marked "executed" below (it resolved
         // cleanly, it just lost the arbitration) so it doesn't retry every
         // frame it stays held.
+      } else if (intent.name === "activate-toolbar-action" && intent.payload?.actionId) {
+        useAppStore.getState().toolbarActions[intent.payload.actionId]?.();
       }
 
       // Read imperatively rather than via a reactive selector — that field

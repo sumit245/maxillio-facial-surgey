@@ -46,6 +46,15 @@
   border-color: var(--color-selected);
 }
 
+/* Programmatic hover from the gesture pipeline (a hand isn't a real mouse
+   event) — same visual treatment as .button:hover, matching ToolCard.tsx's
+   cardHovered convention. */
+.buttonHovered {
+  color: var(--color-text-primary);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--color-tool-hover);
+}
+
 .helpPanel {
   composes: text-label from "../../theme/typography.css";
   flex: 1 1 auto;
