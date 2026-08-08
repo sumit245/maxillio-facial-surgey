@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { resolveIntent } from "./resolveIntent";
 import { useAppStore } from "../store/appStore";
 import { TOOLS } from "../data/tools";
+import type { Hand } from "../gesture/types";
 
 /**
  * Resolves the current gesture+context into an Intent, then dispatches it
@@ -12,10 +13,16 @@ import { TOOLS } from "../data/tools";
  * per-frame following/collision logic lives in HandToolProjector.tsx
  * (mounted in the Window 4 scene), driven by handScreenPoint which
  * updates continuously regardless of gesture lifecycle state.
+ *
+ * P1: still single-hand in effect (right hand takes priority when both are
+ * present) — P3 rewrites this to dispatch per hand with tool-proxy
+ * ownership arbitration.
  */
 export function useIntentDispatcher(enabled: boolean) {
-  const activeGesture = useAppStore((state) => state.activeGesture);
-  const interactionContext = useAppStore((state) => state.interactionContext);
+  const leftGesture = useAppStore((state) => state.hands.left.activeGesture);
+  const rightGesture = useAppStore((state) => state.hands.right.activeGesture);
+  const leftContext = useAppStore((state) => state.hands.left.interactionContext);
+  const rightContext = useAppStore((state) => state.hands.right.interactionContext);
   const setActiveIntent = useAppStore((state) => state.setActiveIntent);
   const setActiveGesture = useAppStore((state) => state.setActiveGesture);
   const cameraApi = useAppStore((state) => state.cameraApi);
@@ -23,10 +30,19 @@ export function useIntentDispatcher(enabled: boolean) {
   const pushNotification = useAppStore((state) => state.pushNotification);
   const setToolProxyActive = useAppStore((state) => state.setToolProxyActive);
   const setLatencyMs = useAppStore((state) => state.setLatencyMs);
+  const activeHandRef = useRef<Hand>("right");
 
   useEffect(() => {
+    // Sticks to whichever hand was last active (ref read/written inside the
+    // effect, not during render) so a hand that just dropped out still gets
+    // its OWN intent/proxy state cleared.
+    const hand: Hand = rightGesture ? "right" : leftGesture ? "left" : activeHandRef.current;
+    const activeGesture = hand === "right" ? rightGesture : leftGesture;
+    const interactionContext = hand === "right" ? rightContext : leftContext;
+    activeHandRef.current = hand;
+
     if (!enabled || !activeGesture) {
-      setActiveIntent(null);
+      setActiveIntent(hand, null);
       setToolProxyActive(false);
       return;
     }
@@ -34,7 +50,7 @@ export function useIntentDispatcher(enabled: boolean) {
 
     const intent = resolveIntent(activeGesture, interactionContext);
     if (!intent) {
-      setActiveIntent(null);
+      setActiveIntent(hand, null);
       return;
     }
 
@@ -53,15 +69,17 @@ export function useIntentDispatcher(enabled: boolean) {
     // changes on every hand-tracking frame (useHandTracking.ts), and
     // subscribing to it here would re-run this whole effect every frame
     // for no reason, the same reference-churn mistake fixed in O2.
-    const lastDetection = useAppStore.getState().lastHandDetectionTimestamp;
+    const lastDetection = useAppStore.getState().hands[hand].lastDetectionTimestamp;
     setLatencyMs(lastDetection === null ? null : Math.round(performance.now() - lastDetection));
 
-    setActiveIntent({ ...intent, status: "dispatched" });
-    setActiveGesture({ ...activeGesture, state: "executed" });
+    setActiveIntent(hand, { ...intent, status: "dispatched" });
+    setActiveGesture(hand, { ...activeGesture, state: "executed" });
   }, [
     enabled,
-    activeGesture,
-    interactionContext,
+    leftGesture,
+    rightGesture,
+    leftContext,
+    rightContext,
     setActiveIntent,
     setActiveGesture,
     cameraApi,

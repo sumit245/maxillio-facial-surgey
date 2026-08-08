@@ -1,3 +1,8 @@
+import type { InteractionContext, Intent } from "../interaction/types";
+
+/** Shared hand-side discriminant — every per-hand store field/setter keys on this. */
+export type Hand = "left" | "right";
+
 /** MediaPipe's 21-point hand landmark output, normalized [0,1] within the video frame. */
 export interface Landmark {
   x: number;
@@ -5,7 +10,7 @@ export interface Landmark {
   z: number;
 }
 
-/** Gesture vocabulary for this milestone — single-hand only (gesture-specification.md §7-9). */
+/** Gesture vocabulary (gesture-specification.md §7-9) — usable independently per hand. */
 export type GestureName =
   | "open_hand"
   | "closed_fist"
@@ -34,7 +39,7 @@ export interface GestureEvent {
   category: GestureCategory;
   confidence: number;
   timestamp: number;
-  hand: "left" | "right";
+  hand: Hand;
   duration: number;
   state: LifecycleState;
 }
@@ -43,6 +48,33 @@ export interface ClassificationResult {
   gesture: GestureName;
   confidence: number;
 }
+
+/**
+ * All per-hand store state bundled into one slot (O-series/N-series work
+ * modeled these as singular store fields; this session's bimanual work
+ * splits the store into hands.left/hands.right, one HandSlot each).
+ */
+export interface HandSlot {
+  landmarks: Landmark[] | null;
+  detectionConfidence: number | null;
+  /** O8's latency measurement start point, now per-hand. */
+  lastDetectionTimestamp: number | null;
+  /** Index-fingertip position in viewport (CSS px) — see useInteractionContext.ts. */
+  screenPoint: { x: number; y: number } | null;
+  activeGesture: GestureEvent | null;
+  interactionContext: InteractionContext;
+  activeIntent: Intent | null;
+}
+
+export const EMPTY_HAND_SLOT: HandSlot = {
+  landmarks: null,
+  detectionConfidence: null,
+  lastDetectionTimestamp: null,
+  screenPoint: null,
+  activeGesture: null,
+  interactionContext: { kind: "idle" },
+  activeIntent: null,
+};
 
 /** Shared display labels — used by GestureReadout and the status bar. */
 export const GESTURE_LABEL: Record<GestureName, string> = {

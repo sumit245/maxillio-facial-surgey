@@ -1,12 +1,20 @@
 import { create } from "zustand";
 import type { CameraStatus } from "../camera/types";
 import type { AppNotification, PrecisionLevel } from "../types/status";
-import type { Landmark, GestureEvent } from "../gesture/types";
+import { EMPTY_HAND_SLOT, type Hand, type HandSlot, type Landmark, type GestureEvent } from "../gesture/types";
 import { interactionContextsEqual, type InteractionContext, type Intent, type SimEvent } from "../interaction/types";
 import type { ToolContactState } from "../scene/toolContactState";
 import type { ToolMark } from "../types/patient";
 
 const MAX_TOOL_MARKS = 200;
+
+function patchHandSlot(
+  hands: { left: HandSlot; right: HandSlot },
+  hand: Hand,
+  patch: Partial<HandSlot>,
+): { left: HandSlot; right: HandSlot } {
+  return { ...hands, [hand]: { ...hands[hand], ...patch } };
+}
 
 export interface CameraTransform {
   position: [number, number, number];
@@ -70,37 +78,30 @@ interface AppState {
   };
   setLatencyMs: (ms: number | null) => void;
 
-  // Real hand-tracking pipeline state (N2+)
-  handLandmarks: Landmark[] | null;
-  handDetectionConfidence: number | null;
-  handedness: "left" | "right" | null;
-  setHandLandmarks: (
-    landmarks: Landmark[] | null,
-    confidence: number | null,
-    handedness: "left" | "right" | null,
-  ) => void;
+  // Real hand-tracking pipeline state, one slot per hand (N2+; split into
+  // per-hand slots for bimanual tracking — see gesture/types.ts's HandSlot).
+  hands: { left: HandSlot; right: HandSlot };
+  setHandLandmarks: (hand: Hand, landmarks: Landmark[] | null, confidence: number | null) => void;
 
   // Timestamp of the last successful hand-landmark detection (O8) — the
-  // start point for the detection-to-dispatch latency measurement.
-  lastHandDetectionTimestamp: number | null;
-  setLastHandDetectionTimestamp: (timestamp: number | null) => void;
+  // start point for the detection-to-dispatch latency measurement, per hand.
+  setLastHandDetectionTimestamp: (hand: Hand, timestamp: number | null) => void;
 
   // Index-fingertip position in viewport (CSS px) coordinates, used for
-  // context/hover hit-testing against Window 2/4 DOM rects (N4+)
-  handScreenPoint: { x: number; y: number } | null;
-  setHandScreenPoint: (point: { x: number; y: number } | null) => void;
+  // context/hover hit-testing against Window 2/3/4 DOM rects (N4+), per hand.
+  setHandScreenPoint: (hand: Hand, point: { x: number; y: number } | null) => void;
 
-  // Current confirmed/held gesture, or null (N3+)
-  activeGesture: GestureEvent | null;
-  setActiveGesture: (gesture: GestureEvent | null) => void;
+  // Current confirmed/held gesture, or null (N3+), per hand.
+  setActiveGesture: (hand: Hand, gesture: GestureEvent | null) => void;
 
-  // Current interaction context (N4+)
-  interactionContext: InteractionContext;
-  setInteractionContext: (context: InteractionContext) => void;
+  // Current interaction context (N4+), per hand. Keeps the equality-guard
+  // discipline from the singular-store version (interactionContextsEqual)
+  // scoped per hand, so a redundant same-value set doesn't churn that
+  // hand's slot reference and cascade into unrelated re-renders.
+  setInteractionContext: (hand: Hand, context: InteractionContext) => void;
 
-  // Last resolved intent (N4+)
-  activeIntent: Intent | null;
-  setActiveIntent: (intent: Intent | null) => void;
+  // Last resolved intent (N4+), per hand.
+  setActiveIntent: (hand: Hand, intent: Intent | null) => void;
 
   // Window 4 canvas bounding rect, refreshed by useInteractionContext (N4+)
   canvasRect: DOMRect | null;
@@ -179,31 +180,32 @@ export const useAppStore = create<AppState>((set) => ({
   setLatencyMs: (ms) =>
     set((state) => ({ placeholderStatus: { ...state.placeholderStatus, latencyMs: ms } })),
 
-  handLandmarks: null,
-  handDetectionConfidence: null,
-  handedness: null,
-  setHandLandmarks: (landmarks, confidence, handedness) =>
-    set({ handLandmarks: landmarks, handDetectionConfidence: confidence, handedness }),
+  hands: { left: EMPTY_HAND_SLOT, right: EMPTY_HAND_SLOT },
+  setHandLandmarks: (hand, landmarks, confidence) =>
+    set((state) => ({
+      hands: patchHandSlot(state.hands, hand, { landmarks, detectionConfidence: confidence }),
+    })),
 
-  lastHandDetectionTimestamp: null,
-  setLastHandDetectionTimestamp: (timestamp) => set({ lastHandDetectionTimestamp: timestamp }),
+  setLastHandDetectionTimestamp: (hand, timestamp) =>
+    set((state) => ({
+      hands: patchHandSlot(state.hands, hand, { lastDetectionTimestamp: timestamp }),
+    })),
 
-  handScreenPoint: null,
-  setHandScreenPoint: (point) => set({ handScreenPoint: point }),
+  setHandScreenPoint: (hand, point) =>
+    set((state) => ({ hands: patchHandSlot(state.hands, hand, { screenPoint: point }) })),
 
-  activeGesture: null,
-  setActiveGesture: (gesture) => set({ activeGesture: gesture }),
+  setActiveGesture: (hand, gesture) =>
+    set((state) => ({ hands: patchHandSlot(state.hands, hand, { activeGesture: gesture }) })),
 
-  interactionContext: { kind: "idle" },
-  setInteractionContext: (context) =>
+  setInteractionContext: (hand, context) =>
     set((state) =>
-      interactionContextsEqual(state.interactionContext, context)
+      interactionContextsEqual(state.hands[hand].interactionContext, context)
         ? {}
-        : { interactionContext: context },
+        : { hands: patchHandSlot(state.hands, hand, { interactionContext: context }) },
     ),
 
-  activeIntent: null,
-  setActiveIntent: (intent) => set({ activeIntent: intent }),
+  setActiveIntent: (hand, intent) =>
+    set((state) => ({ hands: patchHandSlot(state.hands, hand, { activeIntent: intent }) })),
 
   canvasRect: null,
   setCanvasRect: (rect) => set({ canvasRect: rect }),

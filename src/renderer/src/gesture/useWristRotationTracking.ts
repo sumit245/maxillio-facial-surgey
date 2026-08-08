@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useAppStore } from "../store/appStore";
+import type { Hand } from "./types";
 
 // Tunable MVP starting point — 1:1 maps wrist-angle delta to camera-angle
 // delta. Whether this feels smooth (not jittery/oversensitive) can only be
@@ -23,18 +24,29 @@ const MIDDLE_MCP_LANDMARK = 9;
  * mutually exclusive with tool manipulation by construction — interaction-
  * model.md §20 "camera interactions never modify anatomy" — not by an
  * extra check here.
+ *
+ * P1: still single-hand in effect (right hand takes priority when both are
+ * present) — P3 gates this per hand and excludes whichever hand currently
+ * owns the tool proxy.
  */
 export function useWristRotationTracking(enabled: boolean): void {
-  const handLandmarks = useAppStore((state) => state.handLandmarks);
+  const leftLandmarks = useAppStore((state) => state.hands.left.landmarks);
+  const rightLandmarks = useAppStore((state) => state.hands.right.landmarks);
   const lastAngle = useRef<number | null>(null);
+  const activeHandRef = useRef<Hand>("right");
 
   useEffect(() => {
+    // Ref read/written inside the effect, not during render.
+    const hand: Hand = rightLandmarks ? "right" : leftLandmarks ? "left" : activeHandRef.current;
+    const handLandmarks = hand === "right" ? rightLandmarks : leftLandmarks;
+    activeHandRef.current = hand;
+
     const state = useAppStore.getState();
-    const gesture = state.activeGesture;
+    const gesture = state.hands[hand].activeGesture;
     const gated =
       enabled &&
       !!handLandmarks &&
-      state.interactionContext.kind === "camera-navigation" &&
+      state.hands[hand].interactionContext.kind === "camera-navigation" &&
       !!gesture &&
       gesture.name === "open_hand" &&
       (gesture.state === "held" || gesture.state === "confirmed");
@@ -57,5 +69,5 @@ export function useWristRotationTracking(enabled: boolean): void {
       state.cameraApi?.rotateBy(delta * ROTATE_SENSITIVITY);
     }
     lastAngle.current = angle;
-  }, [enabled, handLandmarks]);
+  }, [enabled, leftLandmarks, rightLandmarks]);
 }

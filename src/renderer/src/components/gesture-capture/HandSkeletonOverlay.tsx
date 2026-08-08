@@ -14,10 +14,15 @@ interface HandSkeletonOverlayProps {
  * the video's intrinsic aspect ratio matches its container (object-fit:
  * cover) — a minor known skew edge case otherwise, acceptable for this
  * milestone.
+ *
+ * P1: still draws one hand (pickPrimaryHand) — P4 draws both hands with a
+ * left/right color distinction.
  */
 function HandSkeletonOverlay({ videoRef }: HandSkeletonOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const landmarks = useAppStore((state) => state.handLandmarks);
+  const leftLandmarks = useAppStore((state) => state.hands.left.landmarks);
+  const rightLandmarks = useAppStore((state) => state.hands.right.landmarks);
+  const landmarks = rightLandmarks ?? leftLandmarks;
 
   useEffect(() => {
     const canvas = canvasRef.current;

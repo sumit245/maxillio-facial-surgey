@@ -6,6 +6,7 @@ import { PATIENT } from "../data/patient";
 import { TOOLS } from "../data/tools";
 import { getToolCapsuleDims } from "./toolGeometry";
 import { ToolContactStateTracker } from "./toolContactState";
+import { pickPrimaryHand } from "../gesture/primaryHand";
 import type { AnatomicalRegionId } from "../types/patient";
 
 // A single RGB camera (interaction-model.md §8) has no depth/stereo input,
@@ -36,6 +37,10 @@ const regionCenter = new Vector3();
  * collisions can be attributed to a specific anatomical region. Renders
  * nothing itself — SurgicalTools.tsx reads the position/collision state
  * this writes to the store.
+ *
+ * P1: still single-hand in effect (pickPrimaryHand — right hand takes
+ * priority when both are present) — P9 replaces this with the real
+ * tool-proxy-owner-hand read plus an off-hand retraction pass.
  */
 function HandToolProjector() {
   const { camera } = useThree();
@@ -46,7 +51,9 @@ function HandToolProjector() {
 
   useFrame(() => {
     const state = useAppStore.getState();
-    if (!state.toolProxyActive || !state.handScreenPoint || !state.canvasRect) {
+    const hand = pickPrimaryHand(state.hands);
+    const handScreenPoint = state.hands[hand].screenPoint;
+    if (!state.toolProxyActive || !handScreenPoint || !state.canvasRect) {
       if (wasColliding.current) {
         wasColliding.current = false;
         state.setCollisionActive(false);
@@ -57,7 +64,8 @@ function HandToolProjector() {
       return;
     }
 
-    const { handScreenPoint: point, canvasRect: rect } = state;
+    const { canvasRect: rect } = state;
+    const point = handScreenPoint;
     ndc.set(((point.x - rect.left) / rect.width) * 2 - 1, -(((point.y - rect.top) / rect.height) * 2 - 1));
     raycaster.setFromCamera(ndc, camera);
 
@@ -87,7 +95,7 @@ function HandToolProjector() {
     // lifecycle's own stability guarantee, so a fleeting frame never
     // qualifies) AND a Cutting-category tool selected.
     const selectedTool = TOOLS.find((t) => t.id === state.selectedToolId);
-    const gesture = state.activeGesture;
+    const gesture = state.hands[hand].activeGesture;
     const operating =
       colliding &&
       selectedTool?.category === "Cutting" &&

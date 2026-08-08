@@ -114,6 +114,24 @@ Temporomandibular Joint
 Neck
 ```
 
+## 5.1 Facial Features
+
+"Face" (above) is not a single undifferentiated region — it is composed of individually addressable features, each its own anatomical object per §33's design principle ("every anatomical structure shall be represented as an independent object"):
+
+```
+Eyes (Left / Right)
+
+Ears (Left / Right)
+
+Nose
+
+Lips
+```
+
+Reference grounding (added after reviewing Innerbody's interactive head-and-neck bone/muscle models and a layered facial-anatomy 3D reference): Eyes sit within the orbit, a recessed bony socket formed by the Frontal, Zygomatic, and Lacrimal bones (§7) — an eye region should be modeled as set *into* that socket, not perched on the skull's outer surface. Lips are a sphincter-shaped structure (the Orbicularis Oris muscle forms a genuine ring around the mouth opening) rather than a solid blob, and sit on the boundary between Maxilla and Mandible. The Nose is built on the Nasal Bone plus cartilage, projecting forward from the mid-face. Ears attach at the Temporal Bone, roughly midway in height between the eyes and the mouth.
+
+Eyes/Ears/Nose are a visual-completeness addition — earlier revisions of this document named only Lips explicitly (§9); Eyes/Ears/Nose were not previously called out anywhere in this spec's region or soft-tissue lists.
+
 Future versions may support the entire human body.
 
 ---
@@ -160,6 +178,8 @@ Implants
 
 Each layer behaves independently.
 
+This ordering matches the real dissection sequence used in maxillofacial and facial-plastic surgery (commonly taught via the "SCALP" mnemonic for the scalp/face: Skin, subCutaneous tissue, muscle/Aponeurosis (SMAS), Loose areolar connective tissue, Periosteum) — confirmed against a layered facial-anatomy reference model showing the same outer-to-inner progression: Skin → SMAS (Superficial MusculoAponeurotic System) → Loose Connective Tissue → Periosteum (deep fascia) → Bone. This document's "Muscles" layer corresponds to that reference's SMAS; "Subcutaneous Fat" spans the reference's skin-to-SMAS gap. The coarser 9-layer list above remains the working model for this platform — the finer SMAS/loose-connective-tissue distinction is noted here for anatomical traceability, not as a requirement to model them as separate simulation layers.
+
 ---
 
 # 7. Skeleton
@@ -186,7 +206,23 @@ Frontal Bone
 
 Future
 
-Complete skull anatomy.
+Complete skull anatomy — confirmed against a real skull reference model, the remaining bones of the 22-bone skull not yet listed above are:
+
+```
+Parietal Bone
+
+Occipital Bone
+
+Sphenoid Bone
+
+Ethmoid Bone
+
+Lacrimal Bone
+
+Vomer
+```
+
+Lacrimal Bone is the most directly relevant of these to this platform's near-term scope — it forms part of the eye's orbital socket (§5.1) alongside the Frontal and Zygomatic bones already listed above.
 
 ---
 

@@ -12,9 +12,14 @@ function ToolPaletteWindow() {
   const selectedToolId = useAppStore((state) => state.selectedToolId);
   const selectTool = useAppStore((state) => state.selectTool);
   const pushNotification = useAppStore((state) => state.pushNotification);
-  const interactionContext = useAppStore((state) => state.interactionContext);
+  const leftContext = useAppStore((state) => state.hands.left.interactionContext);
+  const rightContext = useAppStore((state) => state.hands.right.interactionContext);
+  // Either hand can browse the tool palette (interaction-model.md §29 puts
+  // this under the left hand's role, but nothing here hard-restricts it —
+  // see the plan's note on not hard-gating single-hand actions by side).
   const hoveredToolId =
-    interactionContext.kind === "tool-selection" ? interactionContext.hoveredToolId : null;
+    (rightContext.kind === "tool-selection" ? rightContext.hoveredToolId : null) ??
+    (leftContext.kind === "tool-selection" ? leftContext.hoveredToolId : null);
 
   const toolsInCategory = useMemo(
     () => TOOLS.filter((tool) => tool.category === activeCategory),

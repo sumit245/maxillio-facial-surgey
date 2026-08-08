@@ -8,15 +8,19 @@ import styles from "./gesture-capture.module.css";
  * Gesture are all real now (from MediaPipe hand detection + the
  * classifier/lifecycle tracker). Frame rate is genuinely live from
  * Window 4's render loop.
+ *
+ * P1: still shows one hand (right takes priority when both present) — P4
+ * shows both hands' readouts side by side.
  */
 function GestureReadout() {
   const fps = useAppStore((state) => state.fps);
-  const handLandmarks = useAppStore((state) => state.handLandmarks);
-  const handDetectionConfidence = useAppStore((state) => state.handDetectionConfidence);
-  const activeGesture = useAppStore((state) => state.activeGesture);
+  const leftHand = useAppStore((state) => state.hands.left);
+  const rightHand = useAppStore((state) => state.hands.right);
+  const hand = rightHand.landmarks ? rightHand : leftHand.landmarks ? leftHand : rightHand;
 
-  const trackingLabel = handLandmarks ? "Tracking" : "No hand detected";
-  const gestureLabel = activeGesture ? GESTURE_LABEL[activeGesture.name] : "—";
+  const trackingLabel = hand.landmarks ? "Tracking" : "No hand detected";
+  const gestureLabel = hand.activeGesture ? GESTURE_LABEL[hand.activeGesture.name] : "—";
+  const handDetectionConfidence = hand.detectionConfidence;
 
   return (
     <div className={styles.readout}>

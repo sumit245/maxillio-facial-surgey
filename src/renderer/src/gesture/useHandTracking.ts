@@ -8,6 +8,11 @@ import { useAppStore } from "../store/appStore";
  * requestAnimationFrame rather than a fixed interval so detection rate
  * follows actual display refresh and backs off when the window isn't
  * visible.
+ *
+ * P1: still single-hand (numHands:1, bumped to 2 in P2) — writes the one
+ * detected hand into its real left/right slot and clears the other slot,
+ * so at most one of hands.left/hands.right is ever populated here. P2
+ * replaces the single-detection read below with bucketHandResults.ts.
  */
 export function useHandTracking(videoRef: RefObject<HTMLVideoElement | null>, enabled: boolean) {
   const { landmarker } = useHandLandmarker();
@@ -16,7 +21,8 @@ export function useHandTracking(videoRef: RefObject<HTMLVideoElement | null>, en
 
   useEffect(() => {
     if (!enabled || !landmarker) {
-      setHandLandmarks(null, null, null);
+      setHandLandmarks("left", null, null);
+      setHandLandmarks("right", null, null);
       return;
     }
 
@@ -30,17 +36,16 @@ export function useHandTracking(videoRef: RefObject<HTMLVideoElement | null>, en
         const handednessCategory = result.handedness[0]?.[0];
         const confidence = handednessCategory?.score ?? null;
         // MediaPipe's "Left"/"Right" is from the subject's own perspective
-        // (i.e. mirrored relative to a front-facing camera image) — lowercased here, not re-mirrored.
-        const handedness =
-          handednessCategory?.categoryName === "Left"
-            ? "left"
-            : handednessCategory?.categoryName === "Right"
-              ? "right"
-              : null;
-        setHandLandmarks(landmarks, confidence, handedness);
+        // (mirrored relative to a front-facing camera image) — lowercased
+        // here, not re-mirrored. Unrecognized defaults to "right", matching
+        // this session's existing fallback convention (primaryHand.ts).
+        const hand = handednessCategory?.categoryName === "Left" ? "left" : "right";
+        const otherHand = hand === "left" ? "right" : "left";
+        setHandLandmarks(hand, landmarks, confidence);
+        setHandLandmarks(otherHand, null, null);
         // O8's latency measurement start point — only a genuine detection
         // counts, not an empty frame.
-        if (landmarks) setLastHandDetectionTimestamp(performance.now());
+        if (landmarks) setLastHandDetectionTimestamp(hand, performance.now());
       }
       rafId = requestAnimationFrame(tick);
     };
@@ -48,7 +53,8 @@ export function useHandTracking(videoRef: RefObject<HTMLVideoElement | null>, en
 
     return () => {
       cancelAnimationFrame(rafId);
-      setHandLandmarks(null, null, null);
+      setHandLandmarks("left", null, null);
+      setHandLandmarks("right", null, null);
     };
   }, [enabled, landmarker, videoRef, setHandLandmarks, setLastHandDetectionTimestamp]);
 }

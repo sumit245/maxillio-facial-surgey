@@ -39,12 +39,13 @@ function StatusBar() {
   const setPrecisionMode = useAppStore((state) => state.setPrecisionMode);
   const recording = useAppStore((state) => state.recording);
   const fps = useAppStore((state) => state.fps);
-  const handLandmarks = useAppStore((state) => state.handLandmarks);
-  const activeGesture = useAppStore((state) => state.activeGesture);
+  const leftHand = useAppStore((state) => state.hands.left);
+  const rightHand = useAppStore((state) => state.hands.right);
+  const hand = rightHand.landmarks ? rightHand : leftHand.landmarks ? leftHand : rightHand;
 
   const selectedTool = TOOLS.find((tool) => tool.id === selectedToolId);
-  const trackingLabel = handLandmarks ? "Tracking" : "No hand detected";
-  const gestureLabel = activeGesture ? GESTURE_LABEL[activeGesture.name] : "—";
+  const trackingLabel = hand.landmarks ? "Tracking" : "No hand detected";
+  const gestureLabel = hand.activeGesture ? GESTURE_LABEL[hand.activeGesture.name] : "—";
 
   const cyclePrecision = () => {
     const nextIndex = (PRECISION_CYCLE.indexOf(precisionMode) + 1) % PRECISION_CYCLE.length;
