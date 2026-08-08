@@ -11,6 +11,24 @@ export type InteractionContext =
   | { kind: "camera-navigation" }
   | { kind: "anatomy-interaction" };
 
+/**
+ * Shallow semantic equality, not reference equality. useInteractionContext
+ * re-derives a fresh object every effect run (including on every landmark
+ * update, i.e. every frame once a real camera is active) — without this,
+ * appStore.setInteractionContext would replace the store's reference every
+ * time even when the actual context hasn't changed, cascading into
+ * anything subscribed to it (e.g. useIntentDispatcher) re-running on pure
+ * churn. A single-frame hand dropout should never spuriously reset state
+ * downstream just because a fresh `{kind:"idle"}` literal was created.
+ */
+export function interactionContextsEqual(a: InteractionContext, b: InteractionContext): boolean {
+  if (a.kind !== b.kind) return false;
+  if (a.kind === "tool-selection" && b.kind === "tool-selection") {
+    return a.hoveredToolId === b.hoveredToolId;
+  }
+  return true;
+}
+
 export type IntentName = "reset-camera" | "select-tool" | "spawn-or-move-tool-proxy";
 
 /** Field names follow data-model.md §18's Intent entity. */

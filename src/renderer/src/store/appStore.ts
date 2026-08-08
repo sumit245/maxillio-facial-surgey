@@ -2,7 +2,7 @@ import { create } from "zustand";
 import type { CameraStatus } from "../camera/types";
 import type { AppNotification, PrecisionLevel } from "../types/status";
 import type { Landmark, GestureEvent } from "../gesture/types";
-import type { InteractionContext, Intent, SimEvent } from "../interaction/types";
+import { interactionContextsEqual, type InteractionContext, type Intent, type SimEvent } from "../interaction/types";
 
 export interface CameraApi {
   reset: () => void;
@@ -151,7 +151,12 @@ export const useAppStore = create<AppState>((set) => ({
   setActiveGesture: (gesture) => set({ activeGesture: gesture }),
 
   interactionContext: { kind: "idle" },
-  setInteractionContext: (context) => set({ interactionContext: context }),
+  setInteractionContext: (context) =>
+    set((state) =>
+      interactionContextsEqual(state.interactionContext, context)
+        ? {}
+        : { interactionContext: context },
+    ),
 
   activeIntent: null,
   setActiveIntent: (intent) => set({ activeIntent: intent }),
