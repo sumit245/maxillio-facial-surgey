@@ -3,6 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Raycaster, Vector2, Vector3, Plane } from "three";
 import { useAppStore } from "../store/appStore";
 import { PATIENT } from "../data/patient";
+import { TOOLS } from "../data/tools";
 import { getToolCapsuleDims } from "./toolGeometry";
 import { ToolContactStateTracker } from "./toolContactState";
 import type { AnatomicalRegionId } from "../types/patient";
@@ -13,6 +14,13 @@ import type { AnatomicalRegionId } from "../types/patient";
 // does not move the proxy in world-Z, only left/right/up/down. A known
 // MVP limitation, not a bug; true depth would need a depth/stereo camera.
 const FIXED_DEPTH_Z = 0.5;
+
+// interaction-model.md §13's "Touch" gating (O5) — a mark is only left
+// when the tool is genuinely operating (see isOperating() below), and
+// even then throttled so a held gesture doesn't flood toolMarks.
+const MARK_THROTTLE_MS = 80;
+const OPERATING_GESTURES = new Set(["pinch", "closed_fist"]);
+const OPERATING_LIFECYCLE_STATES = new Set(["held", "confirmed"]);
 
 const raycaster = new Raycaster();
 const plane = new Plane(new Vector3(0, 0, 1), -FIXED_DEPTH_Z);
@@ -32,6 +40,8 @@ const regionCenter = new Vector3();
 function HandToolProjector() {
   const { camera } = useThree();
   const wasColliding = useRef(false);
+  const wasOperating = useRef(false);
+  const lastMarkTime = useRef(0);
   const contactTracker = useRef(new ToolContactStateTracker());
 
   useFrame(() => {
@@ -41,6 +51,7 @@ function HandToolProjector() {
         wasColliding.current = false;
         state.setCollisionActive(false);
       }
+      wasOperating.current = false;
       const idleState = contactTracker.current.step(false, Infinity, 0, false);
       if (state.toolContactState !== idleState) state.setToolContactState(idleState);
       return;
@@ -71,10 +82,20 @@ function HandToolProjector() {
     const colliding = nearestSurfaceDistance <= toolRadius;
     state.setCollisionActive(colliding);
 
-    // "operating" (a real cut/action, not just contact) is O5's concern —
-    // gated on gesture + tool category, not decided here. Always false
-    // until that milestone wires it through.
-    const contactState = contactTracker.current.step(true, nearestSurfaceDistance, toolRadius, false);
+    // "Operating" — a real Touch interaction, not just contact — requires
+    // genuine contact AND a held/confirmed pinch/fist (the gesture
+    // lifecycle's own stability guarantee, so a fleeting frame never
+    // qualifies) AND a Cutting-category tool selected.
+    const selectedTool = TOOLS.find((t) => t.id === state.selectedToolId);
+    const gesture = state.activeGesture;
+    const operating =
+      colliding &&
+      selectedTool?.category === "Cutting" &&
+      !!gesture &&
+      OPERATING_GESTURES.has(gesture.name) &&
+      OPERATING_LIFECYCLE_STATES.has(gesture.state);
+
+    const contactState = contactTracker.current.step(true, nearestSurfaceDistance, toolRadius, operating);
     if (state.toolContactState !== contactState) state.setToolContactState(contactState);
 
     if (colliding && !wasColliding.current) {
@@ -87,6 +108,28 @@ function HandToolProjector() {
       state.pushNotification(`Tool contact detected: ${nearestRegionName}`, "warning");
     }
     wasColliding.current = colliding;
+
+    if (operating && !wasOperating.current) {
+      state.pushEvent("ToolOperating", {
+        toolId: state.selectedToolId,
+        regionId: nearestRegionId,
+        regionName: nearestRegionName,
+      });
+      state.pushNotification(`Operating on ${nearestRegionName}`, "info");
+    }
+    wasOperating.current = operating;
+
+    if (operating && nearestRegionId) {
+      const now = performance.now();
+      if (now - lastMarkTime.current >= MARK_THROTTLE_MS) {
+        lastMarkTime.current = now;
+        state.pushToolMark({
+          regionId: nearestRegionId,
+          position: [worldPoint.x, worldPoint.y, worldPoint.z],
+          toolId: state.selectedToolId ?? "",
+        });
+      }
+    }
   });
 
   return null;

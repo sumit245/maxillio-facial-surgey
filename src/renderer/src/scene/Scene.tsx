@@ -3,6 +3,7 @@ import CameraRig from "./CameraRig";
 import SceneLights from "./SceneLights";
 import ReferenceGrid from "./ReferenceGrid";
 import PatientRoot from "./patient/PatientRoot";
+import ToolMarks from "./patient/ToolMarks";
 import SurgicalTools from "./SurgicalTools";
 import HandToolProjector from "./HandToolProjector";
 import FrameRateProbe from "./FrameRateProbe";
@@ -13,6 +14,7 @@ import FrameRateProbe from "./FrameRateProbe";
  *   ├── Camera            → CameraRig
  *   ├── Lights            → SceneLights
  *   ├── Patient            → PatientRoot (Cranium + Mandible — still primitive geometry, no real anatomy assets)
+ *   │                        + ToolMarks (persistent marks from Cutting-tool operation, O5)
  *   ├── Surgical Tools     → SurgicalTools (hand-driven proxy) + HandToolProjector (projection/collision, renders nothing)
  *   ├── Measurements       → (future — not built this milestone)
  *   ├── Annotations        → (future — not built this milestone)
@@ -26,6 +28,7 @@ function Scene() {
       <CameraRig />
       <SceneLights />
       <PatientRoot />
+      <ToolMarks />
       <SurgicalTools />
       <HandToolProjector />
       <ReferenceGrid />

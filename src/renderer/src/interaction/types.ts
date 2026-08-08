@@ -46,7 +46,7 @@ export interface Intent {
  * appStore's existing `notifications`, not a new pub/sub library. */
 export interface SimEvent {
   id: string;
-  type: "GestureRecognized" | "ToolSelected" | "ToolMoved" | "CollisionDetected";
+  type: "GestureRecognized" | "ToolSelected" | "ToolMoved" | "CollisionDetected" | "ToolOperating";
   payload: unknown;
   timestamp: number;
 }

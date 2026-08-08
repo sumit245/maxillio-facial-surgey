@@ -4,6 +4,9 @@ import type { AppNotification, PrecisionLevel } from "../types/status";
 import type { Landmark, GestureEvent } from "../gesture/types";
 import { interactionContextsEqual, type InteractionContext, type Intent, type SimEvent } from "../interaction/types";
 import type { ToolContactState } from "../scene/toolContactState";
+import type { ToolMark } from "../types/patient";
+
+const MAX_TOOL_MARKS = 200;
 
 export interface CameraApi {
   reset: () => void;
@@ -99,6 +102,11 @@ interface AppState {
   toolContactState: ToolContactState;
   setToolContactState: (state: ToolContactState) => void;
 
+  // Persistent marks left by a Cutting tool while "operating" (O5) — capped
+  // so a long session doesn't grow this unboundedly; oldest drop first.
+  toolMarks: ToolMark[];
+  pushToolMark: (mark: Omit<ToolMark, "id" | "timestamp">) => void;
+
   // Event log (simulation-engine.md §24) — same append-only pattern as
   // notifications, not a new pub/sub library.
   events: SimEvent[];
@@ -180,6 +188,15 @@ export const useAppStore = create<AppState>((set) => ({
 
   toolContactState: "idle",
   setToolContactState: (state) => set({ toolContactState: state }),
+
+  toolMarks: [],
+  pushToolMark: (mark) =>
+    set((state) => ({
+      toolMarks: [
+        ...state.toolMarks,
+        { ...mark, id: crypto.randomUUID(), timestamp: Date.now() },
+      ].slice(-MAX_TOOL_MARKS),
+    })),
 
   events: [],
   pushEvent: (type, payload) =>
