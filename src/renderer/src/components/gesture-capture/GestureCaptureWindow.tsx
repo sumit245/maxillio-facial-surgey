@@ -5,6 +5,7 @@ import { useHandTracking } from "../../gesture/useHandTracking";
 import { useGestureRecognizer } from "../../gesture/useGestureRecognizer";
 import { useInteractionContext } from "../../interaction/useInteractionContext";
 import { useIntentDispatcher } from "../../interaction/useIntentDispatcher";
+import { useWristRotationTracking } from "../../gesture/useWristRotationTracking";
 import CameraPermissionGate from "./CameraPermissionGate";
 import CameraView from "./CameraView";
 import HandSkeletonOverlay from "./HandSkeletonOverlay";
@@ -20,6 +21,7 @@ function GestureCaptureWindow() {
   useGestureRecognizer(trackingEnabled);
   useInteractionContext(videoRef, trackingEnabled);
   useIntentDispatcher(trackingEnabled);
+  useWristRotationTracking(trackingEnabled);
 
   return (
     <PanelFrame title="Live Gesture Capture">
