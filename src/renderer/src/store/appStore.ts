@@ -33,6 +33,10 @@ export interface CameraApi {
   rotateStep: () => void;
   /** Continuous camera control (O7) — an arbitrary delta, not a fixed step. */
   rotateBy: (deltaRadians: number) => void;
+  /** Continuous zoom (P6, Two-Hand Spread/Pinch) — scale < 1 dollies in. */
+  zoomBy: (scale: number) => void;
+  /** Continuous pan (P6, Two-Hand Translation) — CSS-px screen-space delta. */
+  panBy: (deltaX: number, deltaY: number) => void;
   /** For session save/restore (O6). Null if OrbitControls hasn't mounted yet. */
   getTransform: () => CameraTransform | null;
   setTransform: (position: CameraTransform["position"], target: CameraTransform["target"]) => void;

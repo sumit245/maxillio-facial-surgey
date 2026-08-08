@@ -22,7 +22,8 @@ export type InteractionContext =
   | { kind: "tool-selection"; hoveredToolId: ToolId | null }
   | { kind: "toolbar-interaction"; hoveredActionId: ToolbarActionId | null }
   | { kind: "camera-navigation" }
-  | { kind: "anatomy-interaction" };
+  | { kind: "anatomy-interaction" }
+  | { kind: "two-hand-navigation" };
 
 /**
  * Shallow semantic equality, not reference equality. useInteractionContext

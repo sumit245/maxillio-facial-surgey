@@ -7,6 +7,11 @@ import { useAppStore } from "../store/appStore";
 const DEFAULT_POSITION: [number, number, number] = [3, 2, 4];
 const ZOOM_STEP_SCALE = 0.85;
 const ROTATE_STEP_RADIANS = Math.PI / 4;
+// Tunable MVP starting point — maps CSS-px inter-hand midpoint delta
+// (Two-Hand Translation, P6) to world-unit camera pan distance. Whether
+// this feels right can only be judged with real hands, same caveat as
+// ROTATE_SENSITIVITY.
+const PAN_SENSITIVITY = 0.003;
 
 /** Shared by the fixed-step rotateStep (Window 3's Rotate button) and the
  * arbitrary-delta rotateBy (O7's continuous wrist-rotation control) — one
@@ -21,9 +26,10 @@ function rotateAroundTarget(controls: OrbitControlsImpl, deltaRadians: number): 
 
 /**
  * Camera + orbit/pan/zoom controls for Window 4. Registers reset/zoomStep/
- * rotateStep/rotateBy/getTransform/setTransform into appStore.cameraApi so
- * the Context Toolbar, O6's session save/restore, and O7's continuous
- * rotation can all drive it without a direct reference to this component.
+ * rotateStep/rotateBy/zoomBy/panBy/getTransform/setTransform into
+ * appStore.cameraApi so the Context Toolbar, O6's session save/restore,
+ * O7's continuous rotation, and P6's two-hand zoom/pan can all drive it
+ * without a direct reference to this component.
  */
 function CameraRig() {
   const controlsRef = useRef<OrbitControlsImpl>(null);
@@ -49,6 +55,21 @@ function CameraRig() {
       rotateBy: (deltaRadians) => {
         const controls = controlsRef.current;
         if (controls) rotateAroundTarget(controls, deltaRadians);
+      },
+      zoomBy: (scale) => dolly(scale),
+      panBy: (deltaX, deltaY) => {
+        const controls = controlsRef.current;
+        if (!controls) return;
+        const camera = controls.object;
+        const right = new Vector3();
+        const up = new Vector3();
+        camera.matrixWorld.extractBasis(right, up, new Vector3());
+        const offset = right
+          .multiplyScalar(-deltaX * PAN_SENSITIVITY)
+          .add(up.multiplyScalar(deltaY * PAN_SENSITIVITY));
+        camera.position.add(offset);
+        controls.target.add(offset);
+        controls.update();
       },
       getTransform: () => {
         const controls = controlsRef.current;
