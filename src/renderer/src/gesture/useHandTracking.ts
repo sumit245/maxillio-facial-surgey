@@ -1,6 +1,7 @@
 import { useEffect, type RefObject } from "react";
 import { useHandLandmarker } from "./useHandLandmarker";
 import { useAppStore } from "../store/appStore";
+import { bucketHandResults } from "./bucketHandResults";
 
 /**
  * Drives MediaPipe detection off the same visible <video> CameraView.tsx
@@ -9,10 +10,9 @@ import { useAppStore } from "../store/appStore";
  * follows actual display refresh and backs off when the window isn't
  * visible.
  *
- * P1: still single-hand (numHands:1, bumped to 2 in P2) — writes the one
- * detected hand into its real left/right slot and clears the other slot,
- * so at most one of hands.left/hands.right is ever populated here. P2
- * replaces the single-detection read below with bucketHandResults.ts.
+ * numHands:2 (useHandLandmarker.ts) means each frame's result can hold 0-2
+ * detections in no guaranteed left/right order — bucketHandResults.ts
+ * sorts them into stable slots every tick.
  */
 export function useHandTracking(videoRef: RefObject<HTMLVideoElement | null>, enabled: boolean) {
   const { landmarker } = useHandLandmarker();
@@ -32,20 +32,15 @@ export function useHandTracking(videoRef: RefObject<HTMLVideoElement | null>, en
       const video = videoRef.current;
       if (video && video.readyState >= 2) {
         const result = landmarker.detectForVideo(video, performance.now());
-        const landmarks = result.landmarks[0] ?? null;
-        const handednessCategory = result.handedness[0]?.[0];
-        const confidence = handednessCategory?.score ?? null;
-        // MediaPipe's "Left"/"Right" is from the subject's own perspective
-        // (mirrored relative to a front-facing camera image) — lowercased
-        // here, not re-mirrored. Unrecognized defaults to "right", matching
-        // this session's existing fallback convention (primaryHand.ts).
-        const hand = handednessCategory?.categoryName === "Left" ? "left" : "right";
-        const otherHand = hand === "left" ? "right" : "left";
-        setHandLandmarks(hand, landmarks, confidence);
-        setHandLandmarks(otherHand, null, null);
+        const { left, right } = bucketHandResults(result.landmarks, result.handedness);
+        setHandLandmarks("left", left?.landmarks ?? null, left?.confidence ?? null);
+        setHandLandmarks("right", right?.landmarks ?? null, right?.confidence ?? null);
         // O8's latency measurement start point — only a genuine detection
-        // counts, not an empty frame.
-        if (landmarks) setLastHandDetectionTimestamp(hand, performance.now());
+        // counts, not an empty frame. Independent per hand, so one hand
+        // dropping out never corrupts the other hand's latency baseline.
+        const now = performance.now();
+        if (left) setLastHandDetectionTimestamp("left", now);
+        if (right) setLastHandDetectionTimestamp("right", now);
       }
       rafId = requestAnimationFrame(tick);
     };
