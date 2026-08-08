@@ -37,13 +37,13 @@ export const PATIENT: Patient = {
     {
       id: "left-eye",
       name: "Left Eye",
-      boundingSphere: { center: [-0.15, 0.38, 0.28], radius: 0.06 },
+      boundingSphere: { center: [-0.15, 0.38, 0.36], radius: 0.06 },
       selectable: true,
     },
     {
       id: "right-eye",
       name: "Right Eye",
-      boundingSphere: { center: [0.15, 0.38, 0.28], radius: 0.06 },
+      boundingSphere: { center: [0.15, 0.38, 0.36], radius: 0.06 },
       selectable: true,
     },
     {
