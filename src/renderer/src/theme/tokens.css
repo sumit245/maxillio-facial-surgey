@@ -26,6 +26,14 @@
   --color-tool-unavailable: #3a3a3a;
   --color-tool-error: var(--color-error);
 
+  /* Left/right hand distinction (bimanual tracking) — aliases onto
+     existing palette colors rather than new hex values. Left (menu/tool-
+     selection/camera role, interaction-model.md §29) reuses the tool-hover
+     blue; right (instrument/surgical role) reuses the active-gesture cyan
+     already used for the single-hand skeleton before bimanual tracking. */
+  --color-hand-left: var(--color-tool-hover);
+  --color-hand-right: var(--color-active-gesture);
+
   /* Text */
   --color-text-primary: #ffffff;
   --color-text-secondary: #cccccc;

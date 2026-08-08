@@ -24,10 +24,12 @@ const CAMERA_LABEL: Record<string, string> = {
 /**
  * Always-visible status bar (ui-guidelines.md §13), items in spec order:
  * Tracking, Gesture, Camera, Selected Tool, Precision Mode, Procedure
- * Progress, Recording Status, Frame Rate, Latency. Latency is real (O8) —
- * the delta between the last successful hand-landmark detection and the
- * moment useIntentDispatcher.ts actually dispatches an action, so it only
- * updates once per confirmed-gesture action rather than continuously.
+ * Progress, Recording Status, Frame Rate, Latency — Tracking/Gesture split
+ * into L/R pairs for bimanual tracking (the bar already scrolls
+ * horizontally if it overflows, so this is safe to add). Latency is real
+ * (O8) — the delta between the last successful hand-landmark detection and
+ * the moment useIntentDispatcher.ts actually dispatches an action, so it
+ * only updates once per confirmed-gesture action rather than continuously.
  * Procedure Progress remains a placeholder — no procedure state machine
  * exists yet.
  */
@@ -41,11 +43,11 @@ function StatusBar() {
   const fps = useAppStore((state) => state.fps);
   const leftHand = useAppStore((state) => state.hands.left);
   const rightHand = useAppStore((state) => state.hands.right);
-  const hand = rightHand.landmarks ? rightHand : leftHand.landmarks ? leftHand : rightHand;
 
   const selectedTool = TOOLS.find((tool) => tool.id === selectedToolId);
-  const trackingLabel = hand.landmarks ? "Tracking" : "No hand detected";
-  const gestureLabel = hand.activeGesture ? GESTURE_LABEL[hand.activeGesture.name] : "—";
+  const trackingLabel = (landmarks: unknown) => (landmarks ? "Tracking" : "No hand detected");
+  const gestureLabel = (gesture: (typeof leftHand)["activeGesture"]) =>
+    gesture ? GESTURE_LABEL[gesture.name] : "—";
 
   const cyclePrecision = () => {
     const nextIndex = (PRECISION_CYCLE.indexOf(precisionMode) + 1) % PRECISION_CYCLE.length;
@@ -54,8 +56,10 @@ function StatusBar() {
 
   return (
     <div className={styles.bar}>
-      <StatusItem label="Tracking">{trackingLabel}</StatusItem>
-      <StatusItem label="Gesture">{gestureLabel}</StatusItem>
+      <StatusItem label="L Tracking">{trackingLabel(leftHand.landmarks)}</StatusItem>
+      <StatusItem label="R Tracking">{trackingLabel(rightHand.landmarks)}</StatusItem>
+      <StatusItem label="L Gesture">{gestureLabel(leftHand.activeGesture)}</StatusItem>
+      <StatusItem label="R Gesture">{gestureLabel(rightHand.activeGesture)}</StatusItem>
       <StatusItem label="Camera">{CAMERA_LABEL[cameraStatus]}</StatusItem>
       <StatusItem label="Selected Tool">{selectedTool ? selectedTool.name : "None"}</StatusItem>
       <StatusItem label="Precision Mode">
