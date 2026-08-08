@@ -22,11 +22,35 @@ const MARK_THROTTLE_MS = 80;
 const OPERATING_GESTURES = new Set(["pinch", "closed_fist"]);
 const OPERATING_LIFECYCLE_STATES = new Set(["held", "confirmed"]);
 
+// P9's off-hand retraction gate — mirrors toolContactState.ts's
+// HOVER_DISTANCE scale (0.15, same world-unit space as PATIENT's bounding
+// spheres): "close enough" to a retractable region's surface, not
+// necessarily exact contact.
+const RETRACTION_TRIGGER_DISTANCE = 0.15;
+const RETRACTION_GESTURES = new Set(["closed_fist"]);
+const RETRACTION_LIFECYCLE_STATES = new Set(["held", "confirmed"]);
+
 const raycaster = new Raycaster();
 const plane = new Plane(new Vector3(0, 0, 1), -FIXED_DEPTH_Z);
 const ndc = new Vector2();
 const worldPoint = new Vector3();
+const retractionWorldPoint = new Vector3();
 const regionCenter = new Vector3();
+
+/** Shared by the owner-hand pass and the off-hand retraction pass — the
+ * same "viewport point -> NDC -> raycast -> fixed-depth-plane world point"
+ * sequence, writing into a caller-supplied scratch vector so each pass
+ * keeps its own result without the two overwriting each other. */
+function projectHandToWorld(
+  point: { x: number; y: number },
+  rect: DOMRect,
+  camera: Parameters<Raycaster["setFromCamera"]>[1],
+  target: Vector3,
+): boolean {
+  ndc.set(((point.x - rect.left) / rect.width) * 2 - 1, -(((point.y - rect.top) / rect.height) * 2 - 1));
+  raycaster.setFromCamera(ndc, camera);
+  return !!raycaster.ray.intersectPlane(plane, target);
+}
 
 /**
  * Mounted inside <Canvas>. Every frame: projects the hand's viewport
@@ -41,8 +65,9 @@ const regionCenter = new Vector3();
  * Driven by whichever hand owns the shared tool proxy (appStore.
  * toolProxyOwnerHand — set by useIntentDispatcher.ts's arbitration, P3),
  * not just "whichever hand exists" — interaction-model.md §15 still
- * guarantees only one active tool. P9 adds a second pass here for the
- * off-hand's retraction gesture.
+ * guarantees only one active tool. A second pass below handles the off
+ * hand's retraction gesture (P9) — independent of whether the owner
+ * hand's own raycast succeeds this particular frame.
  */
 function HandToolProjector() {
   const { camera } = useThree();
@@ -50,9 +75,56 @@ function HandToolProjector() {
   const wasOperating = useRef(false);
   const lastMarkTime = useRef(0);
   const contactTracker = useRef(new ToolContactStateTracker());
+  // Which retractable region the left hand is currently holding, if any —
+  // so a store write only fires on an actual transition, mirroring
+  // wasColliding/wasOperating's edge-triggering above.
+  const retractedRegionId = useRef<AnatomicalRegionId | null>(null);
 
   useFrame(() => {
     const state = useAppStore.getState();
+
+    // Off-hand retraction (P9) — interaction-model.md §29's "tissue
+    // retraction with one hand while operating with the other." Only
+    // engages once right genuinely owns the shared proxy (the precedence
+    // rule that lets closed_fist mean two different things safely — see
+    // useIntentDispatcher.ts's arbitration comment): with right absent,
+    // left's closed_fist already flows through the normal proxy-spawn
+    // path instead.
+    const leftScreenPoint = state.hands.left.screenPoint;
+    const leftGesture = state.hands.left.activeGesture;
+    let currentlyRetracting = false;
+    if (state.toolProxyOwnerHand === "right" && leftScreenPoint && state.canvasRect) {
+      if (projectHandToWorld(leftScreenPoint, state.canvasRect, camera, retractionWorldPoint)) {
+        let nearestRetractableId: AnatomicalRegionId | null = null;
+        let nearestRetractableDistance = Infinity;
+        for (const region of PATIENT.regions) {
+          if (!region.retractable) continue;
+          regionCenter.set(...region.boundingSphere.center);
+          const surfaceDistance = retractionWorldPoint.distanceTo(regionCenter) - region.boundingSphere.radius;
+          if (surfaceDistance < nearestRetractableDistance) {
+            nearestRetractableDistance = surfaceDistance;
+            nearestRetractableId = region.id;
+          }
+        }
+        currentlyRetracting =
+          !!nearestRetractableId &&
+          nearestRetractableDistance <= RETRACTION_TRIGGER_DISTANCE &&
+          !!leftGesture &&
+          RETRACTION_GESTURES.has(leftGesture.name) &&
+          RETRACTION_LIFECYCLE_STATES.has(leftGesture.state);
+
+        if (currentlyRetracting && nearestRetractableId && retractedRegionId.current !== nearestRetractableId) {
+          if (retractedRegionId.current) state.setRegionRetracted(retractedRegionId.current, false);
+          state.setRegionRetracted(nearestRetractableId, true);
+          retractedRegionId.current = nearestRetractableId;
+        }
+      }
+    }
+    if (!currentlyRetracting && retractedRegionId.current) {
+      state.setRegionRetracted(retractedRegionId.current, false);
+      retractedRegionId.current = null;
+    }
+
     const hand = state.toolProxyOwnerHand;
     const handScreenPoint = hand ? state.hands[hand].screenPoint : null;
     if (!state.toolProxyActive || !hand || !handScreenPoint || !state.canvasRect) {
@@ -66,12 +138,7 @@ function HandToolProjector() {
       return;
     }
 
-    const { canvasRect: rect } = state;
-    const point = handScreenPoint;
-    ndc.set(((point.x - rect.left) / rect.width) * 2 - 1, -(((point.y - rect.top) / rect.height) * 2 - 1));
-    raycaster.setFromCamera(ndc, camera);
-
-    if (!raycaster.ray.intersectPlane(plane, worldPoint)) return;
+    if (!projectHandToWorld(handScreenPoint, state.canvasRect, camera, worldPoint)) return;
     state.setToolProxyPosition([worldPoint.x, worldPoint.y, worldPoint.z]);
 
     const toolRadius = getToolCapsuleDims(state.selectedToolId).radius;

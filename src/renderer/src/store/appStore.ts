@@ -10,7 +10,7 @@ import {
   type ToolbarActionId,
 } from "../interaction/types";
 import type { ToolContactState } from "../scene/toolContactState";
-import type { ToolMark } from "../types/patient";
+import type { AnatomicalRegionId, ToolMark } from "../types/patient";
 
 const MAX_TOOL_MARKS = 200;
 
@@ -140,6 +140,14 @@ interface AppState {
   toolProxyOwnerHand: Hand | null;
   setToolProxyOwnerHand: (hand: Hand | null) => void;
 
+  // Off-hand retraction (P9) — interaction-model.md §29's "tissue
+  // retraction with one hand while operating with the other." Visual/
+  // material-only (no soft-tissue mesh to deform), driven by the left
+  // hand's closed_fist over a retractable region while right owns the
+  // tool proxy — see HandToolProjector.tsx's second per-frame pass.
+  retractedRegions: Partial<Record<AnatomicalRegionId, boolean>>;
+  setRegionRetracted: (id: AnatomicalRegionId, retracted: boolean) => void;
+
   // Fine-grained contact lifecycle (O4), driven by toolContactState.ts's
   // ToolContactStateTracker — richer than collisionActive's plain boolean,
   // used for the proxy's color ramp.
@@ -248,6 +256,10 @@ export const useAppStore = create<AppState>((set) => ({
 
   toolProxyOwnerHand: null,
   setToolProxyOwnerHand: (hand) => set({ toolProxyOwnerHand: hand }),
+
+  retractedRegions: {},
+  setRegionRetracted: (id, retracted) =>
+    set((state) => ({ retractedRegions: { ...state.retractedRegions, [id]: retracted } })),
 
   toolContactState: "idle",
   setToolContactState: (state) => set({ toolContactState: state }),
