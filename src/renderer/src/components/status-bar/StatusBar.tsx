@@ -24,10 +24,12 @@ const CAMERA_LABEL: Record<string, string> = {
 /**
  * Always-visible status bar (ui-guidelines.md §13), items in spec order:
  * Tracking, Gesture, Camera, Selected Tool, Precision Mode, Procedure
- * Progress, Recording Status, Frame Rate, Latency. Frame Rate/Camera/
- * Selected Tool/Recording Status/Precision Mode/Tracking/Gesture are live;
- * Procedure Progress/Latency remain placeholders until the simulation
- * modules exist.
+ * Progress, Recording Status, Frame Rate, Latency. Latency is real (O8) —
+ * the delta between the last successful hand-landmark detection and the
+ * moment useIntentDispatcher.ts actually dispatches an action, so it only
+ * updates once per confirmed-gesture action rather than continuously.
+ * Procedure Progress remains a placeholder — no procedure state machine
+ * exists yet.
  */
 function StatusBar() {
   const placeholder = useAppStore((state) => state.placeholderStatus);
@@ -65,7 +67,7 @@ function StatusBar() {
       </StatusItem>
       <StatusItem label="Recording Status">{recording ? "Recording" : "Idle"}</StatusItem>
       <StatusItem label="Frame Rate">{fps} fps</StatusItem>
-      <StatusItem label="Latency" muted>
+      <StatusItem label="Latency">
         {placeholder.latencyMs === null ? "—" : `${placeholder.latencyMs} ms`}
       </StatusItem>
     </div>

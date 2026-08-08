@@ -59,13 +59,16 @@ interface AppState {
   pushNotification: (message: string, severity?: AppNotification["severity"]) => void;
   dismissNotification: (id: string) => void;
 
-  // Placeholder status-bar values — no procedure state machine or latency
-  // measurement point exists yet, these stay mocked. Tracking/Gesture/
-  // Confidence used to live here too; now read from the real fields below.
+  // procedureProgress stays mocked — no procedure state machine exists yet.
+  // latencyMs is real (O8): set by useIntentDispatcher.ts from the delta
+  // between the hand-detection timestamp below and the moment it actually
+  // dispatches an action. Tracking/Gesture/Confidence used to live here
+  // too; now read from the real fields below.
   placeholderStatus: {
     procedureProgress: string;
     latencyMs: number | null;
   };
+  setLatencyMs: (ms: number | null) => void;
 
   // Real hand-tracking pipeline state (N2+)
   handLandmarks: Landmark[] | null;
@@ -76,6 +79,11 @@ interface AppState {
     confidence: number | null,
     handedness: "left" | "right" | null,
   ) => void;
+
+  // Timestamp of the last successful hand-landmark detection (O8) — the
+  // start point for the detection-to-dispatch latency measurement.
+  lastHandDetectionTimestamp: number | null;
+  setLastHandDetectionTimestamp: (timestamp: number | null) => void;
 
   // Index-fingertip position in viewport (CSS px) coordinates, used for
   // context/hover hit-testing against Window 2/4 DOM rects (N4+)
@@ -168,12 +176,17 @@ export const useAppStore = create<AppState>((set) => ({
     procedureProgress: "No procedure loaded",
     latencyMs: null,
   },
+  setLatencyMs: (ms) =>
+    set((state) => ({ placeholderStatus: { ...state.placeholderStatus, latencyMs: ms } })),
 
   handLandmarks: null,
   handDetectionConfidence: null,
   handedness: null,
   setHandLandmarks: (landmarks, confidence, handedness) =>
     set({ handLandmarks: landmarks, handDetectionConfidence: confidence, handedness }),
+
+  lastHandDetectionTimestamp: null,
+  setLastHandDetectionTimestamp: (timestamp) => set({ lastHandDetectionTimestamp: timestamp }),
 
   handScreenPoint: null,
   setHandScreenPoint: (point) => set({ handScreenPoint: point }),

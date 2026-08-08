@@ -12,6 +12,7 @@ import { useAppStore } from "../store/appStore";
 export function useHandTracking(videoRef: RefObject<HTMLVideoElement | null>, enabled: boolean) {
   const { landmarker } = useHandLandmarker();
   const setHandLandmarks = useAppStore((state) => state.setHandLandmarks);
+  const setLastHandDetectionTimestamp = useAppStore((state) => state.setLastHandDetectionTimestamp);
 
   useEffect(() => {
     if (!enabled || !landmarker) {
@@ -37,6 +38,9 @@ export function useHandTracking(videoRef: RefObject<HTMLVideoElement | null>, en
               ? "right"
               : null;
         setHandLandmarks(landmarks, confidence, handedness);
+        // O8's latency measurement start point — only a genuine detection
+        // counts, not an empty frame.
+        if (landmarks) setLastHandDetectionTimestamp(performance.now());
       }
       rafId = requestAnimationFrame(tick);
     };
@@ -46,5 +50,5 @@ export function useHandTracking(videoRef: RefObject<HTMLVideoElement | null>, en
       cancelAnimationFrame(rafId);
       setHandLandmarks(null, null, null);
     };
-  }, [enabled, landmarker, videoRef, setHandLandmarks]);
+  }, [enabled, landmarker, videoRef, setHandLandmarks, setLastHandDetectionTimestamp]);
 }

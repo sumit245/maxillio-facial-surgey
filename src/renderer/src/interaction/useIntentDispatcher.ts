@@ -22,6 +22,7 @@ export function useIntentDispatcher(enabled: boolean) {
   const selectTool = useAppStore((state) => state.selectTool);
   const pushNotification = useAppStore((state) => state.pushNotification);
   const setToolProxyActive = useAppStore((state) => state.setToolProxyActive);
+  const setLatencyMs = useAppStore((state) => state.setLatencyMs);
 
   useEffect(() => {
     if (!enabled || !activeGesture) {
@@ -48,6 +49,13 @@ export function useIntentDispatcher(enabled: boolean) {
       setToolProxyActive(true);
     }
 
+    // Read imperatively rather than via a reactive selector — that field
+    // changes on every hand-tracking frame (useHandTracking.ts), and
+    // subscribing to it here would re-run this whole effect every frame
+    // for no reason, the same reference-churn mistake fixed in O2.
+    const lastDetection = useAppStore.getState().lastHandDetectionTimestamp;
+    setLatencyMs(lastDetection === null ? null : Math.round(performance.now() - lastDetection));
+
     setActiveIntent({ ...intent, status: "dispatched" });
     setActiveGesture({ ...activeGesture, state: "executed" });
   }, [
@@ -60,5 +68,6 @@ export function useIntentDispatcher(enabled: boolean) {
     selectTool,
     pushNotification,
     setToolProxyActive,
+    setLatencyMs,
   ]);
 }
