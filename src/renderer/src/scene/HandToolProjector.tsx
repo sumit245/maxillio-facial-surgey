@@ -2,6 +2,9 @@ import { useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Raycaster, Vector2, Vector3, Plane } from "three";
 import { useAppStore } from "../store/appStore";
+import { PATIENT } from "../data/patient";
+import { getToolCapsuleDims } from "./toolGeometry";
+import type { AnatomicalRegionId } from "../types/patient";
 
 // A single RGB camera (interaction-model.md §8) has no depth/stereo input,
 // so the hand's screen position projects onto a fixed depth plane rather
@@ -9,22 +12,21 @@ import { useAppStore } from "../store/appStore";
 // does not move the proxy in world-Z, only left/right/up/down. A known
 // MVP limitation, not a bug; true depth would need a depth/stereo camera.
 const FIXED_DEPTH_Z = 0.5;
-// PatientPlaceholder (a capsule, radius 0.55) treated as a bounding sphere
-// centered at the origin, plus the tool proxy's own radius and a margin —
-// a deliberate simplification of its real capsule geometry.
-const COLLISION_RADIUS = 0.75;
 
 const raycaster = new Raycaster();
 const plane = new Plane(new Vector3(0, 0, 1), -FIXED_DEPTH_Z);
 const ndc = new Vector2();
 const worldPoint = new Vector3();
+const regionCenter = new Vector3();
 
 /**
  * Mounted inside <Canvas>. Every frame: projects the hand's viewport
  * position (from useInteractionContext) onto a fixed-depth world plane,
- * and checks a bounding-sphere collision against the placeholder patient.
- * Renders nothing itself — SurgicalTools.tsx reads the position/collision
- * state this writes to the store.
+ * and checks a bounding-sphere collision against each of PATIENT's
+ * regions (Cranium/Mandible) rather than one whole-patient sphere, so
+ * collisions can be attributed to a specific anatomical region. Renders
+ * nothing itself — SurgicalTools.tsx reads the position/collision state
+ * this writes to the store.
  */
 function HandToolProjector() {
   const { camera } = useThree();
@@ -47,16 +49,32 @@ function HandToolProjector() {
     if (!raycaster.ray.intersectPlane(plane, worldPoint)) return;
     state.setToolProxyPosition([worldPoint.x, worldPoint.y, worldPoint.z]);
 
-    const distanceToPatientCenter = worldPoint.length();
-    const colliding = distanceToPatientCenter <= COLLISION_RADIUS;
+    const toolRadius = getToolCapsuleDims(state.selectedToolId).radius;
+
+    let nearestRegionId: AnatomicalRegionId | null = null;
+    let nearestRegionName = "";
+    let nearestSurfaceDistance = Infinity;
+    for (const region of PATIENT.regions) {
+      regionCenter.set(...region.boundingSphere.center);
+      const surfaceDistance = worldPoint.distanceTo(regionCenter) - region.boundingSphere.radius;
+      if (surfaceDistance < nearestSurfaceDistance) {
+        nearestSurfaceDistance = surfaceDistance;
+        nearestRegionId = region.id;
+        nearestRegionName = region.name;
+      }
+    }
+
+    const colliding = nearestSurfaceDistance <= toolRadius;
     state.setCollisionActive(colliding);
 
     if (colliding && !wasColliding.current) {
       state.pushEvent("CollisionDetected", {
         toolId: state.selectedToolId,
+        regionId: nearestRegionId,
+        regionName: nearestRegionName,
         contactPoint: [worldPoint.x, worldPoint.y, worldPoint.z],
       });
-      state.pushNotification("Tool contact detected", "warning");
+      state.pushNotification(`Tool contact detected: ${nearestRegionName}`, "warning");
     }
     wasColliding.current = colliding;
   });

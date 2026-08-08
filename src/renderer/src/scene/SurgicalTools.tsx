@@ -1,15 +1,6 @@
 import { useMemo } from "react";
 import { useAppStore } from "../store/appStore";
-import { TOOLS } from "../data/tools";
-
-// World units per mm — tunable starting point, not a precise scale. Chosen
-// so the seed data's tool sizes (length 45-210mm, width 4-35mm) render
-// clearly smaller than the patient regions (~0.3-0.4 world-unit radius)
-// while still varying visibly between e.g. a Scalpel and a Surgical Drill.
-const TOOL_MM_TO_WORLD = 0.0025;
-const MIN_CAPSULE_LENGTH = 0.02;
-const DEFAULT_RADIUS = 0.03;
-const DEFAULT_LENGTH = 0.15;
+import { getToolCapsuleDims } from "./toolGeometry";
 
 /**
  * "Surgical Tools" scene-graph slot (simulation-engine.md §7). Geometry is
@@ -27,18 +18,10 @@ function SurgicalTools() {
   const collisionActive = useAppStore((state) => state.collisionActive);
   const selectedToolId = useAppStore((state) => state.selectedToolId);
 
-  const { radius, capsuleLength, gripOffset } = useMemo(() => {
-    const tool = TOOLS.find((t) => t.id === selectedToolId);
-    if (!tool) {
-      return { radius: DEFAULT_RADIUS, capsuleLength: DEFAULT_LENGTH, gripOffset: [0, 0, 0] as const };
-    }
-    const r = (tool.width * TOOL_MM_TO_WORLD) / 2;
-    const len = Math.max(tool.length * TOOL_MM_TO_WORLD - 2 * r, MIN_CAPSULE_LENGTH);
-    // gripPoint is {0,0,0} for every seed tool today, so this is a no-op in
-    // practice — wired for real so non-zero future data works without
-    // touching this file again.
-    return { radius: r, capsuleLength: len, gripOffset: [tool.gripPoint.x, tool.gripPoint.y, tool.gripPoint.z] as const };
-  }, [selectedToolId]);
+  const { radius, length: capsuleLength, gripOffset } = useMemo(
+    () => getToolCapsuleDims(selectedToolId),
+    [selectedToolId],
+  );
 
   if (!toolProxyActive || !toolProxyPosition) return null;
 
