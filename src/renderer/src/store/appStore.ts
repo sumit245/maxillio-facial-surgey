@@ -3,6 +3,7 @@ import type { CameraStatus } from "../camera/types";
 import type { AppNotification, PrecisionLevel } from "../types/status";
 import type { Landmark, GestureEvent } from "../gesture/types";
 import { interactionContextsEqual, type InteractionContext, type Intent, type SimEvent } from "../interaction/types";
+import type { ToolContactState } from "../scene/toolContactState";
 
 export interface CameraApi {
   reset: () => void;
@@ -92,6 +93,12 @@ interface AppState {
   setToolProxyPosition: (position: [number, number, number] | null) => void;
   setCollisionActive: (active: boolean) => void;
 
+  // Fine-grained contact lifecycle (O4), driven by toolContactState.ts's
+  // ToolContactStateTracker — richer than collisionActive's plain boolean,
+  // used for the proxy's color ramp.
+  toolContactState: ToolContactState;
+  setToolContactState: (state: ToolContactState) => void;
+
   // Event log (simulation-engine.md §24) — same append-only pattern as
   // notifications, not a new pub/sub library.
   events: SimEvent[];
@@ -170,6 +177,9 @@ export const useAppStore = create<AppState>((set) => ({
   setToolProxyActive: (active) => set({ toolProxyActive: active }),
   setToolProxyPosition: (position) => set({ toolProxyPosition: position }),
   setCollisionActive: (active) => set({ collisionActive: active }),
+
+  toolContactState: "idle",
+  setToolContactState: (state) => set({ toolContactState: state }),
 
   events: [],
   pushEvent: (type, payload) =>

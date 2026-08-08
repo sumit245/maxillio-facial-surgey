@@ -4,6 +4,7 @@ import { Raycaster, Vector2, Vector3, Plane } from "three";
 import { useAppStore } from "../store/appStore";
 import { PATIENT } from "../data/patient";
 import { getToolCapsuleDims } from "./toolGeometry";
+import { ToolContactStateTracker } from "./toolContactState";
 import type { AnatomicalRegionId } from "../types/patient";
 
 // A single RGB camera (interaction-model.md §8) has no depth/stereo input,
@@ -31,6 +32,7 @@ const regionCenter = new Vector3();
 function HandToolProjector() {
   const { camera } = useThree();
   const wasColliding = useRef(false);
+  const contactTracker = useRef(new ToolContactStateTracker());
 
   useFrame(() => {
     const state = useAppStore.getState();
@@ -39,6 +41,8 @@ function HandToolProjector() {
         wasColliding.current = false;
         state.setCollisionActive(false);
       }
+      const idleState = contactTracker.current.step(false, Infinity, 0, false);
+      if (state.toolContactState !== idleState) state.setToolContactState(idleState);
       return;
     }
 
@@ -66,6 +70,12 @@ function HandToolProjector() {
 
     const colliding = nearestSurfaceDistance <= toolRadius;
     state.setCollisionActive(colliding);
+
+    // "operating" (a real cut/action, not just contact) is O5's concern —
+    // gated on gesture + tool category, not decided here. Always false
+    // until that milestone wires it through.
+    const contactState = contactTracker.current.step(true, nearestSurfaceDistance, toolRadius, false);
+    if (state.toolContactState !== contactState) state.setToolContactState(contactState);
 
     if (colliding && !wasColliding.current) {
       state.pushEvent("CollisionDetected", {
