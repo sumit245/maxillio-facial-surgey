@@ -2,7 +2,7 @@ import { Canvas } from "@react-three/fiber";
 import CameraRig from "./CameraRig";
 import SceneLights from "./SceneLights";
 import ReferenceGrid from "./ReferenceGrid";
-import PatientPlaceholder from "./PatientPlaceholder";
+import PatientRoot from "./patient/PatientRoot";
 import SurgicalTools from "./SurgicalTools";
 import HandToolProjector from "./HandToolProjector";
 import FrameRateProbe from "./FrameRateProbe";
@@ -12,7 +12,7 @@ import FrameRateProbe from "./FrameRateProbe";
  *   Scene
  *   ├── Camera            → CameraRig
  *   ├── Lights            → SceneLights
- *   ├── Patient            → PatientPlaceholder (stand-in until real anatomy exists)
+ *   ├── Patient            → PatientRoot (Cranium + Mandible — still primitive geometry, no real anatomy assets)
  *   ├── Surgical Tools     → SurgicalTools (hand-driven proxy) + HandToolProjector (projection/collision, renders nothing)
  *   ├── Measurements       → (future — not built this milestone)
  *   ├── Annotations        → (future — not built this milestone)
@@ -25,7 +25,7 @@ function Scene() {
     <Canvas shadows gl={{ antialias: true }} style={{ background: "#242424" }}>
       <CameraRig />
       <SceneLights />
-      <PatientPlaceholder />
+      <PatientRoot />
       <SurgicalTools />
       <HandToolProjector />
       <ReferenceGrid />
