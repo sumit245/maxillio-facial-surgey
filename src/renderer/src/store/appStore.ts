@@ -8,10 +8,20 @@ import type { ToolMark } from "../types/patient";
 
 const MAX_TOOL_MARKS = 200;
 
+export interface CameraTransform {
+  position: [number, number, number];
+  target: [number, number, number];
+}
+
 export interface CameraApi {
   reset: () => void;
   zoomStep: () => void;
   rotateStep: () => void;
+  /** Continuous camera control (O7) — an arbitrary delta, not a fixed step. */
+  rotateBy: (deltaRadians: number) => void;
+  /** For session save/restore (O6). Null if OrbitControls hasn't mounted yet. */
+  getTransform: () => CameraTransform | null;
+  setTransform: (position: CameraTransform["position"], target: CameraTransform["target"]) => void;
 }
 
 interface AppState {
@@ -107,6 +117,12 @@ interface AppState {
   toolMarks: ToolMark[];
   pushToolMark: (mark: Omit<ToolMark, "id" | "timestamp">) => void;
 
+  // Session identity (O6) — minted on boot, overwritten by useSessionPersistence
+  // if a saved session is loaded, so repeated saves continue the same lineage.
+  sessionId: string;
+  sessionCreatedAt: number;
+  setSessionMeta: (sessionId: string, createdAt: number) => void;
+
   // Event log (simulation-engine.md §24) — same append-only pattern as
   // notifications, not a new pub/sub library.
   events: SimEvent[];
@@ -197,6 +213,10 @@ export const useAppStore = create<AppState>((set) => ({
         { ...mark, id: crypto.randomUUID(), timestamp: Date.now() },
       ].slice(-MAX_TOOL_MARKS),
     })),
+
+  sessionId: crypto.randomUUID(),
+  sessionCreatedAt: Date.now(),
+  setSessionMeta: (sessionId, createdAt) => set({ sessionId, sessionCreatedAt: createdAt }),
 
   events: [],
   pushEvent: (type, payload) =>

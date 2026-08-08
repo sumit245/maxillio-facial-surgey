@@ -26,7 +26,7 @@ export default [
     },
   },
   {
-    files: ["src/main/**/*.ts", "src/preload/**/*.ts", "electron.vite.config.ts"],
+    files: ["src/main/**/*.ts", "src/preload/**/*.ts", "src/shared/**/*.ts", "electron.vite.config.ts"],
     languageOptions: {
       parser: tsParser,
       parserOptions: { ecmaVersion: "latest", sourceType: "module" },

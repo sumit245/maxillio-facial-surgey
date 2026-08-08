@@ -1,8 +1,13 @@
-import { contextBridge } from "electron";
+import { contextBridge, ipcRenderer } from "electron";
+import type { SessionState } from "../shared/session";
 
-// No IPC surface is exposed yet. This is a placeholder so future features
-// (e.g. saving a snapshot to disk) can add a typed API here without
-// restructuring the preload/main boundary.
-const api = {};
+const api = {
+  session: {
+    save: (session: SessionState): Promise<void> => ipcRenderer.invoke("session:save", session),
+    load: (): Promise<SessionState | null> => ipcRenderer.invoke("session:load"),
+  },
+};
 
 contextBridge.exposeInMainWorld("api", api);
+
+export type Api = typeof api;

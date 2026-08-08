@@ -6,8 +6,11 @@ import ToolPaletteWindow from "./components/tool-palette/ToolPaletteWindow";
 import ContextToolbar from "./components/context-toolbar/ContextToolbar";
 import StatusBar from "./components/status-bar/StatusBar";
 import NotificationStack from "./components/notifications/NotificationStack";
+import { useSessionPersistence } from "./session/useSessionPersistence";
 
 function App() {
+  useSessionPersistence();
+
   return (
     <>
       <AppShell

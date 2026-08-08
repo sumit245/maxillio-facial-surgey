@@ -8,11 +8,22 @@ const DEFAULT_POSITION: [number, number, number] = [3, 2, 4];
 const ZOOM_STEP_SCALE = 0.85;
 const ROTATE_STEP_RADIANS = Math.PI / 4;
 
+/** Shared by the fixed-step rotateStep (Window 3's Rotate button) and the
+ * arbitrary-delta rotateBy (O7's continuous wrist-rotation control) — one
+ * copy of the orbit-around-target math instead of two. */
+function rotateAroundTarget(controls: OrbitControlsImpl, deltaRadians: number): void {
+  const camera = controls.object;
+  const offset = camera.position.clone().sub(controls.target);
+  offset.applyAxisAngle(new Vector3(0, 1, 0), deltaRadians);
+  camera.position.copy(controls.target.clone().add(offset));
+  controls.update();
+}
+
 /**
  * Camera + orbit/pan/zoom controls for Window 4. Registers reset/zoomStep/
- * rotateStep into appStore.cameraApi so the Context Toolbar's Zoom/Rotate/
- * Reset Camera buttons can drive it without a direct reference to this
- * component.
+ * rotateStep/rotateBy/getTransform/setTransform into appStore.cameraApi so
+ * the Context Toolbar, O6's session save/restore, and O7's continuous
+ * rotation can all drive it without a direct reference to this component.
  */
 function CameraRig() {
   const controlsRef = useRef<OrbitControlsImpl>(null);
@@ -33,11 +44,26 @@ function CameraRig() {
       zoomStep: () => dolly(ZOOM_STEP_SCALE),
       rotateStep: () => {
         const controls = controlsRef.current;
-        if (!controls) return;
+        if (controls) rotateAroundTarget(controls, ROTATE_STEP_RADIANS);
+      },
+      rotateBy: (deltaRadians) => {
+        const controls = controlsRef.current;
+        if (controls) rotateAroundTarget(controls, deltaRadians);
+      },
+      getTransform: () => {
+        const controls = controlsRef.current;
+        if (!controls) return null;
         const camera = controls.object;
-        const offset = camera.position.clone().sub(controls.target);
-        offset.applyAxisAngle(new Vector3(0, 1, 0), ROTATE_STEP_RADIANS);
-        camera.position.copy(controls.target.clone().add(offset));
+        return {
+          position: [camera.position.x, camera.position.y, camera.position.z],
+          target: [controls.target.x, controls.target.y, controls.target.z],
+        };
+      },
+      setTransform: (position, target) => {
+        const controls = controlsRef.current;
+        if (!controls) return;
+        controls.object.position.set(...position);
+        controls.target.set(...target);
         controls.update();
       },
     });
