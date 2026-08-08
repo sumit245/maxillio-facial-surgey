@@ -6,7 +6,6 @@ import { PATIENT } from "../data/patient";
 import { TOOLS } from "../data/tools";
 import { getToolCapsuleDims } from "./toolGeometry";
 import { ToolContactStateTracker } from "./toolContactState";
-import { pickPrimaryHand } from "../gesture/primaryHand";
 import type { AnatomicalRegionId } from "../types/patient";
 
 // A single RGB camera (interaction-model.md §8) has no depth/stereo input,
@@ -38,9 +37,11 @@ const regionCenter = new Vector3();
  * nothing itself — SurgicalTools.tsx reads the position/collision state
  * this writes to the store.
  *
- * P1: still single-hand in effect (pickPrimaryHand — right hand takes
- * priority when both are present) — P9 replaces this with the real
- * tool-proxy-owner-hand read plus an off-hand retraction pass.
+ * Driven by whichever hand owns the shared tool proxy (appStore.
+ * toolProxyOwnerHand — set by useIntentDispatcher.ts's arbitration, P3),
+ * not just "whichever hand exists" — interaction-model.md §15 still
+ * guarantees only one active tool. P9 adds a second pass here for the
+ * off-hand's retraction gesture.
  */
 function HandToolProjector() {
   const { camera } = useThree();
@@ -51,9 +52,9 @@ function HandToolProjector() {
 
   useFrame(() => {
     const state = useAppStore.getState();
-    const hand = pickPrimaryHand(state.hands);
-    const handScreenPoint = state.hands[hand].screenPoint;
-    if (!state.toolProxyActive || !handScreenPoint || !state.canvasRect) {
+    const hand = state.toolProxyOwnerHand;
+    const handScreenPoint = hand ? state.hands[hand].screenPoint : null;
+    if (!state.toolProxyActive || !hand || !handScreenPoint || !state.canvasRect) {
       if (wasColliding.current) {
         wasColliding.current = false;
         state.setCollisionActive(false);

@@ -9,7 +9,7 @@ import styles from "./gesture-capture.module.css";
  * classifier/lifecycle tracker). Frame rate is genuinely live from
  * Window 4's render loop.
  *
- * P1: still shows one hand (right takes priority when both present) — P4
+ * Still shows one hand (right takes priority when both present) — P4
  * shows both hands' readouts side by side.
  */
 function GestureReadout() {

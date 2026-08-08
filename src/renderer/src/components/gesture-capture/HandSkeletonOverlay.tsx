@@ -15,8 +15,8 @@ interface HandSkeletonOverlayProps {
  * cover) — a minor known skew edge case otherwise, acceptable for this
  * milestone.
  *
- * P1: still draws one hand (pickPrimaryHand) — P4 draws both hands with a
- * left/right color distinction.
+ * Still draws one hand (right takes priority when both are present) — P4
+ * draws both hands with a left/right color distinction.
  */
 function HandSkeletonOverlay({ videoRef }: HandSkeletonOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);

@@ -115,6 +115,13 @@ interface AppState {
   setToolProxyPosition: (position: [number, number, number] | null) => void;
   setCollisionActive: (active: boolean) => void;
 
+  // Which hand currently drives the one shared tool proxy (P3) —
+  // interaction-model.md §15 "only one active surgical tool" still holds
+  // with two hands; this is the arbitration state, not a second proxy.
+  // Right pre-empts left (§29's role split); null when unowned.
+  toolProxyOwnerHand: Hand | null;
+  setToolProxyOwnerHand: (hand: Hand | null) => void;
+
   // Fine-grained contact lifecycle (O4), driven by toolContactState.ts's
   // ToolContactStateTracker — richer than collisionActive's plain boolean,
   // used for the proxy's color ramp.
@@ -216,6 +223,9 @@ export const useAppStore = create<AppState>((set) => ({
   setToolProxyActive: (active) => set({ toolProxyActive: active }),
   setToolProxyPosition: (position) => set({ toolProxyPosition: position }),
   setCollisionActive: (active) => set({ collisionActive: active }),
+
+  toolProxyOwnerHand: null,
+  setToolProxyOwnerHand: (hand) => set({ toolProxyOwnerHand: hand }),
 
   toolContactState: "idle",
   setToolContactState: (state) => set({ toolContactState: state }),
