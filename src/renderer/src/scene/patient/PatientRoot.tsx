@@ -1,35 +1,38 @@
-import Cranium from "./Cranium";
-import Maxilla from "./Maxilla";
-import Mandible from "./Mandible";
+import { Suspense } from "react";
+import PatientSkull from "./PatientSkull";
+import PatientMouth from "./PatientMouth";
 import LeftEye from "./LeftEye";
 import RightEye from "./RightEye";
 import LeftEar from "./LeftEar";
 import RightEar from "./RightEar";
 import Nose from "./Nose";
-import Lips from "./Lips";
-import Dentition from "./Dentition";
 
 /**
- * Replaces PatientPlaceholder.tsx's single capsule (O1), then expanded
- * (P8) with the facial-feature regions and dentition added to
- * data/patient.ts (P7) after patient-model-specification.md's §5.1
- * revision — Cranium/Maxilla/Mandible (skeleton), eyes/ears/nose/lips
- * (facial features), and 32 teeth. Matches data/patient.ts's
- * PATIENT.regions + PATIENT.teeth.
+ * P8 introduced primitive facial-feature regions; a first real-asset pass
+ * replaced Cranium/Maxilla with PatientSkull and added PatientMouth. This
+ * pass removes the remaining primitives now that the real meshes cover
+ * their job: Mandible.tsx (jawbone), Dentition.tsx (32 tooth boxes/cones —
+ * PatientMouth's own "teeth_1" node is unhidden to take over) and Lips.tsx
+ * (mouth-opening ring — its retraction color feedback moves into
+ * PatientMouth.tsx, tinting the real gum material instead) are deleted.
+ * Eyes/ears/nose stay primitive (no soft-tissue equivalent in either
+ * asset) and still data-driven from data/patient.ts's PATIENT.regions.
+ * Interaction (toolContactState.ts, HandToolProjector.tsx) reads
+ * PATIENT.regions/teeth bounding spheres, not these meshes, so none of
+ * this touches collision/targeting — visual-only.
  */
 function PatientRoot() {
   return (
     <group position={[0, 0, 0]}>
-      <Cranium />
-      <Maxilla />
-      <Mandible />
+      <Suspense fallback={null}>
+        <PatientSkull />
+        <PatientMouth />
+      </Suspense>
       <LeftEye />
       <RightEye />
       <LeftEar />
       <RightEar />
       <Nose />
-      <Lips />
-      <Dentition />
     </group>
   );
 }

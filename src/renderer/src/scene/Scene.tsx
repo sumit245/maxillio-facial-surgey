@@ -13,7 +13,7 @@ import FrameRateProbe from "./FrameRateProbe";
  *   Scene
  *   ├── Camera            → CameraRig
  *   ├── Lights            → SceneLights
- *   ├── Patient            → PatientRoot (skeleton + facial features + dentition, P7/P8 — still primitive geometry, no real anatomy assets)
+ *   ├── Patient            → PatientRoot (real skull + mouth meshes, primitive mandible/eyes/ears/nose/lips/dentition — see PatientRoot.tsx)
  *   │                        + ToolMarks (persistent marks from Cutting-tool operation, O5)
  *   ├── Surgical Tools     → SurgicalTools (hand-driven proxy) + HandToolProjector (projection/collision, renders nothing)
  *   ├── Measurements       → (future — not built this milestone)
