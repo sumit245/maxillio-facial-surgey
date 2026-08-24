@@ -11,6 +11,7 @@ import {
 } from "../interaction/types";
 import type { ToolContactState } from "../scene/toolContactState";
 import type { AnatomicalRegionId, ToolMark } from "../types/patient";
+import { DEFAULT_ANATOMY_REFERENCE } from "../data/anatomyReference";
 
 const MAX_TOOL_MARKS = 200;
 
@@ -56,6 +57,22 @@ interface AppState {
   recording: boolean;
   toggleRecording: () => void;
 
+  // Anatomy reference overlay (Window 4's read-only Sketchfab atlas layer,
+  // AnatomyReferencePanel.tsx), toggled from Window 3. Lives in the store
+  // rather than local component state because two separate things drive it:
+  // the toolbar button (click or pinch) and useInteractionContext, which
+  // must stop routing hands to the covered canvas while it's open.
+  referencePanelOpen: boolean;
+  toggleReferencePanel: () => void;
+  closeReferencePanel: () => void;
+
+  // Which atlas model the overlay shows (anatomyReference.ts ids). Stored
+  // rather than kept in the panel's own state so a surgeon toggling
+  // between atlas and workspace comes back to the model they were reading,
+  // not to the first one in the list.
+  referenceModelId: string;
+  selectReferenceModel: (id: string) => void;
+
   // Live from the Window 4 render loop
   fps: number;
   setFps: (fps: number) => void;
@@ -69,7 +86,7 @@ interface AppState {
   // Same imperative-bridge pattern (P5) so a hand pinching a hovered
   // toolbar button (useIntentDispatcher.ts's "activate-toolbar-action"
   // intent) can invoke that button's real action without either side
-  // holding a direct reference — GlobalActions.tsx registers its 8
+  // holding a direct reference — GlobalActions.tsx registers its 9
   // callbacks here on mount, identical whether triggered by click or pinch.
   toolbarActions: Partial<Record<ToolbarActionId, () => void>>;
   registerToolbarAction: (id: ToolbarActionId, action: () => void) => void;
@@ -181,6 +198,13 @@ export const useAppStore = create<AppState>((set) => ({
 
   recording: false,
   toggleRecording: () => set((state) => ({ recording: !state.recording })),
+
+  referencePanelOpen: false,
+  toggleReferencePanel: () => set((state) => ({ referencePanelOpen: !state.referencePanelOpen })),
+  closeReferencePanel: () => set({ referencePanelOpen: false }),
+
+  referenceModelId: DEFAULT_ANATOMY_REFERENCE.id,
+  selectReferenceModel: (id) => set({ referenceModelId: id }),
 
   fps: 0,
   setFps: (fps) => set({ fps }),

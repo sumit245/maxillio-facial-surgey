@@ -16,8 +16,9 @@ function ContextToolbar() {
         </div>
         {helpOpen ? (
           <p className={styles.helpPanel}>
-            Zoom/Rotate/Reset Camera drive Window 4 directly. Undo, Redo, and Save Snapshot are
-            not wired up yet.
+            Zoom/Rotate/Reset Camera drive Window 4 directly. Anatomy Reference opens a
+            read-only atlas over Window 4 — viewing only, nothing there can be operated on.
+            Undo and Redo are not wired up yet.
           </p>
         ) : null}
       </div>

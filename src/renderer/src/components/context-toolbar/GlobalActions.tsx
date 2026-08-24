@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react";
-import { Undo2, Redo2, ZoomIn, RotateCw, RefreshCw, Camera, Video, HelpCircle } from "lucide-react";
+import { Undo2, Redo2, ZoomIn, RotateCw, RefreshCw, Camera, Video, BookOpen, HelpCircle } from "lucide-react";
 import { useAppStore } from "../../store/appStore";
 import type { ToolbarActionId } from "../../interaction/types";
 import type { SessionState, SessionToolMark } from "../../../../shared/session";
@@ -13,14 +13,16 @@ interface GlobalActionsProps {
 /**
  * Global toolbar actions (ui-guidelines.md §3 Window 3 examples /
  * requirement.md FR-005). Icon-only buttons — Window 3 is confined to the
- * left column's width by the layout spec, too narrow for 8 labeled
+ * left column's width by the layout spec, too narrow for 9 labeled
  * buttons, so labels move to `title` tooltips instead of being hidden.
  * Zoom/Rotate/Reset Camera are genuinely wired to CameraRig via
  * appStore.cameraApi. Record toggles real store state. Save Snapshot
  * writes a real session file (O6) — no native picker, no separate "Load"
  * button, per this project's app-managed-location decision; loading
  * happens automatically on the next launch (useSessionPersistence).
- * Undo/Redo are still inert — no command history exists yet.
+ * Anatomy Reference toggles Window 4's read-only atlas overlay
+ * (AnatomyReferencePanel.tsx). Undo/Redo are still inert — no command
+ * history exists yet.
  *
  * Each button also has a data-toolbar-action-id, hit-tested by
  * useInteractionContext.ts the same way Window 2's tool cards are
@@ -32,6 +34,8 @@ interface GlobalActionsProps {
 function GlobalActions({ helpOpen, onToggleHelp }: GlobalActionsProps) {
   const cameraApi = useAppStore((state) => state.cameraApi);
   const recording = useAppStore((state) => state.recording);
+  const referencePanelOpen = useAppStore((state) => state.referencePanelOpen);
+  const toggleReferencePanel = useAppStore((state) => state.toggleReferencePanel);
   const toggleRecording = useAppStore((state) => state.toggleRecording);
   const pushNotification = useAppStore((state) => state.pushNotification);
   const registerToolbarAction = useAppStore((state) => state.registerToolbarAction);
@@ -82,6 +86,7 @@ function GlobalActions({ helpOpen, onToggleHelp }: GlobalActionsProps) {
     registerToolbarAction("reset-camera", () => useAppStore.getState().cameraApi?.reset());
     registerToolbarAction("save-snapshot", onSaveSnapshot);
     registerToolbarAction("record", () => useAppStore.getState().toggleRecording());
+    registerToolbarAction("anatomy-reference", () => useAppStore.getState().toggleReferencePanel());
     registerToolbarAction("help", onToggleHelp);
   }, [registerToolbarAction, onSaveSnapshot, onToggleHelp]);
 
@@ -154,6 +159,15 @@ function GlobalActions({ helpOpen, onToggleHelp }: GlobalActionsProps) {
         onClick={toggleRecording}
       >
         <Video size={16} strokeWidth={1.75} />
+      </button>
+      <button
+        type="button"
+        className={buttonClassName("anatomy-reference", referencePanelOpen)}
+        title={referencePanelOpen ? "Close Anatomy Reference" : "Anatomy Reference"}
+        data-toolbar-action-id="anatomy-reference"
+        onClick={toggleReferencePanel}
+      >
+        <BookOpen size={16} strokeWidth={1.75} />
       </button>
       <button
         type="button"

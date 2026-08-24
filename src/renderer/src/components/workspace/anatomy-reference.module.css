@@ -1,0 +1,118 @@
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--color-bg-workspace);
+}
+
+.header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.title {
+  composes: text-label from "../../theme/typography.css";
+  flex: 0 0 auto;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+/* Same visual language as Window 2's category tabs
+   (tool-palette.module.css .tabs/.tab), scoped here rather than shared —
+   these two strips sit in different windows and are free to diverge. */
+.tabs {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.tab {
+  composes: text-label from "../../theme/typography.css";
+  flex: 0 0 auto;
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--color-text-primary);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.tabActive {
+  color: var(--color-bg-shell);
+  background: var(--color-tool-selected);
+}
+
+.close {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.close:hover {
+  color: var(--color-text-primary);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.viewerHost {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Sits behind .viewer — visible only while the embed is blank (loading or
+   offline), since a cross-origin iframe gives us no reliable error event. */
+.offlineNote {
+  composes: text-body from "../../theme/typography.css";
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--color-text-disabled);
+}
+
+.viewer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.attribution {
+  composes: text-label from "../../theme/typography.css";
+  flex: 0 0 auto;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-disabled);
+}
+
+.attribution a {
+  color: var(--color-tool-hover);
+}

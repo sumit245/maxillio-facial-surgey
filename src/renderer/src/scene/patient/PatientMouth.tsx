@@ -4,8 +4,18 @@ import { Color, Mesh, MeshStandardMaterial } from "three";
 import { MOUTH_MODEL_URL } from "../../gesture/assetPaths";
 import { useAppStore } from "../../store/appStore";
 
-const POSITION: [number, number, number] = [0, 0.09, 0.33];
-const SCALE = 2.2;
+// Both constants are derived from measured geometry, not tuned by eye.
+//
+// SCALE: this asset's dental arch measures 161.6mm across, but a real
+// maxillary arch is ~62mm on a skull of this one's 148.9mm width. At the
+// old 2.2 the mouth was ~44% oversized — wider than the skull housing it.
+// 1.53 is the factor that puts the arch at its anatomical 62mm.
+//
+// POSITION: seats this asset's upper incisal edge onto the skull's own
+// maxillary incisal tip (both located by scanning vertices), so the upper
+// teeth meet the bone that should carry them instead of floating near it.
+const POSITION: [number, number, number] = [0, 0.065, 0.245];
+const SCALE = 1.53;
 
 // ui-guidelines.md §8's Warning color — same "something is actively
 // happening here" convention the old Lips.tsx ring used for retraction.

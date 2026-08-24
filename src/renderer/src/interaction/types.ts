@@ -1,6 +1,6 @@
 import type { ToolId } from "../types/tool";
 
-/** Window 3's 8 global-action buttons (GlobalActions.tsx) — one stable id
+/** Window 3's 9 global-action buttons (GlobalActions.tsx) — one stable id
  * per button, used for both hand hit-testing (data-toolbar-action-id) and
  * the toolbarActions registry (appStore.ts). */
 export type ToolbarActionId =
@@ -11,6 +11,7 @@ export type ToolbarActionId =
   | "reset-camera"
   | "save-snapshot"
   | "record"
+  | "anatomy-reference"
   | "help";
 
 /**

@@ -26,6 +26,7 @@ export function useInteractionContext(videoRef: RefObject<HTMLVideoElement | nul
   const leftLandmarks = useAppStore((state) => state.hands.left.landmarks);
   const rightLandmarks = useAppStore((state) => state.hands.right.landmarks);
   const selectedToolId = useAppStore((state) => state.selectedToolId);
+  const referencePanelOpen = useAppStore((state) => state.referencePanelOpen);
   const setHandScreenPoint = useAppStore((state) => state.setHandScreenPoint);
   const setCanvasRect = useAppStore((state) => state.setCanvasRect);
   const setInteractionContext = useAppStore((state) => state.setInteractionContext);
@@ -57,7 +58,11 @@ export function useInteractionContext(videoRef: RefObject<HTMLVideoElement | nul
       };
       setHandScreenPoint(hand, screenPoint);
 
-      if (canvasRect && pointInRect(screenPoint, canvasRect)) {
+      // The anatomy reference overlay covers Window 4's canvas
+      // (AnatomyReferencePanel.tsx). The canvas is still mounted and its
+      // rect still matches, so without this the hand would keep
+      // spawning/driving a tool proxy the surgeon can't even see.
+      if (canvasRect && !referencePanelOpen && pointInRect(screenPoint, canvasRect)) {
         setInteractionContext(hand, selectedToolId ? { kind: "anatomy-interaction" } : { kind: "camera-navigation" });
         return;
       }
@@ -97,6 +102,7 @@ export function useInteractionContext(videoRef: RefObject<HTMLVideoElement | nul
     rightLandmarks,
     videoRef,
     selectedToolId,
+    referencePanelOpen,
     setHandScreenPoint,
     setCanvasRect,
     setInteractionContext,
