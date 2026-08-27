@@ -123,3 +123,75 @@
   border-radius: var(--radius-sm);
   padding: 0 var(--space-1);
 }
+
+.procedureCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: rgba(255, 255, 255, 0.02);
+  cursor: pointer;
+  color: var(--color-text-primary);
+  text-align: left;
+}
+
+.procedureCard:hover {
+  border-color: var(--color-tool-hover);
+}
+
+.procedureHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.procedureMeta {
+  composes: text-label from "../../theme/typography.css";
+  color: var(--color-text-secondary);
+}
+
+.procedureDescription {
+  composes: text-body from "../../theme/typography.css";
+  color: var(--color-text-secondary);
+}
+
+.difficultyBadge {
+  composes: text-label from "../../theme/typography.css";
+  flex: 0 0 auto;
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-1);
+  border: 1px solid transparent;
+}
+
+.difficultyBeginner {
+  color: var(--color-success);
+  border-color: var(--color-success);
+}
+
+.difficultyIntermediate {
+  color: var(--color-warning);
+  border-color: var(--color-warning);
+}
+
+.difficultyAdvanced {
+  color: var(--color-error);
+  border-color: var(--color-error);
+}
+
+.recommendedTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.toolChip {
+  composes: text-label from "../../theme/typography.css";
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-1);
+}

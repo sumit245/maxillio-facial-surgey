@@ -12,6 +12,7 @@ export type ToolbarActionId =
   | "save-snapshot"
   | "record"
   | "anatomy-reference"
+  | "treatment-recommendation"
   | "help";
 
 /**

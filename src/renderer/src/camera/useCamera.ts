@@ -13,6 +13,25 @@ export interface UseCameraResult {
 const DEFAULT_CONSTRAINTS: MediaStreamConstraints = { video: true, audio: false };
 
 /**
+ * `exposureMode`/`whiteBalanceMode` are a Chromium (Image Capture API)
+ * extension, not in the standard MediaTrackConstraintSet lib.dom types —
+ * hence the cast. Best-effort: `applyConstraints` on a track ignores
+ * constraint keys the device doesn't support rather than throwing, so this
+ * is safe to fire on every camera regardless of whether it honors it. Lets
+ * the camera itself expose brighter in dim rooms instead of relying solely
+ * on software brightening of an already-underexposed frame downstream
+ * (see gesture/lowLightEnhance.ts).
+ */
+function applyLowLightTrackConstraints(stream: MediaStream): void {
+  const track = stream.getVideoTracks()[0];
+  if (!track) return;
+  const advanced = [{ exposureMode: "continuous" }, { whiteBalanceMode: "continuous" }] as unknown as MediaTrackConstraintSet[];
+  track.applyConstraints({ advanced }).catch(() => {
+    // Unsupported on this device — the software low-light boost still applies.
+  });
+}
+
+/**
  * Wraps getUserMedia and exposes the raw MediaStream (not a bound <video>
  * element) — a MediaStream can feed multiple consumers at once, so a future
  * gesture-recognition module can read frames from the same stream this
@@ -58,6 +77,7 @@ export function useCamera(constraints: MediaStreamConstraints = DEFAULT_CONSTRAI
         streamRef.current = mediaStream;
         setStream(mediaStream);
         applyStatus("active", null);
+        applyLowLightTrackConstraints(mediaStream);
       })
       .catch((err: DOMException) => {
         const next: CameraStatus =

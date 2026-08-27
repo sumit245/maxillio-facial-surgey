@@ -6,6 +6,7 @@ import { PATIENT } from "../data/patient";
 import { TOOLS } from "../data/tools";
 import { getToolCapsuleDims } from "./toolGeometry";
 import { ToolContactStateTracker } from "./toolContactState";
+import { ACTION_LABEL, ACTION_LEAVES_MARK, getToolActionType } from "./toolAction";
 import type { AnatomicalRegionId } from "../types/patient";
 
 // A single RGB camera (interaction-model.md §8) has no depth/stereo input,
@@ -13,7 +14,12 @@ import type { AnatomicalRegionId } from "../types/patient";
 // than true 3D depth — moving the hand closer/further from the webcam
 // does not move the proxy in world-Z, only left/right/up/down. A known
 // MVP limitation, not a bug; true depth would need a depth/stereo camera.
-const FIXED_DEPTH_Z = 0.5;
+// 0.4 sits at the front teeth/lips/maxilla-ridge area — the real mesh's
+// touchable surface after data/patient.ts's calibration against the
+// actual GLB geometry (was 0.5, well past every region's front edge when
+// the old primitive-tuned spheres were replaced by the real skull+mouth
+// meshes, which is a large part of why contact rarely registered).
+const FIXED_DEPTH_Z = 0.4;
 
 // interaction-model.md §13's "Touch" gating (O5) — a mark is only left
 // when the tool is genuinely operating (see isOperating() below), and
@@ -162,12 +168,15 @@ function HandToolProjector() {
     // "Operating" — a real Touch interaction, not just contact — requires
     // genuine contact AND a held/confirmed pinch/fist (the gesture
     // lifecycle's own stability guarantee, so a fleeting frame never
-    // qualifies) AND a Cutting-category tool selected.
+    // qualifies) AND a tool whose category maps to a real action
+    // (tool-specification.md §22's Interaction Matrix, see toolAction.ts) —
+    // no longer just Cutting tools.
     const selectedTool = TOOLS.find((t) => t.id === state.selectedToolId);
+    const actionType = getToolActionType(selectedTool);
     const gesture = state.hands[hand].activeGesture;
     const operating =
       colliding &&
-      selectedTool?.category === "Cutting" &&
+      !!actionType &&
       !!gesture &&
       OPERATING_GESTURES.has(gesture.name) &&
       OPERATING_LIFECYCLE_STATES.has(gesture.state);
@@ -186,17 +195,18 @@ function HandToolProjector() {
     }
     wasColliding.current = colliding;
 
-    if (operating && !wasOperating.current) {
+    if (operating && !wasOperating.current && actionType) {
       state.pushEvent("ToolOperating", {
         toolId: state.selectedToolId,
         regionId: nearestRegionId,
         regionName: nearestRegionName,
+        actionType,
       });
-      state.pushNotification(`Operating on ${nearestRegionName}`, "info");
+      state.pushNotification(`${ACTION_LABEL[actionType]} ${nearestRegionName}`, "info");
     }
     wasOperating.current = operating;
 
-    if (operating && nearestRegionId) {
+    if (operating && nearestRegionId && actionType && ACTION_LEAVES_MARK[actionType]) {
       const now = performance.now();
       if (now - lastMarkTime.current >= MARK_THROTTLE_MS) {
         lastMarkTime.current = now;

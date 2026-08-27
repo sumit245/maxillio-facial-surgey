@@ -49,6 +49,12 @@ interface AppState {
   selectTool: (id: string) => void;
   deselectTool: () => void;
 
+  // Procedure selection (Procedure tab, data-model.md §7) — informational
+  // only, no procedure state machine exists yet (see placeholderStatus
+  // below), so this just records which recommended procedure is active.
+  selectedProcedureId: string | null;
+  selectProcedure: (id: string) => void;
+
   // Precision mode — real, locally-toggleable even without a gesture module
   precisionMode: PrecisionLevel;
   setPrecisionMode: (mode: PrecisionLevel) => void;
@@ -72,6 +78,13 @@ interface AppState {
   // not to the first one in the list.
   referenceModelId: string;
   selectReferenceModel: (id: string) => void;
+
+  // Treatment recommendation overlay (Window 4's TreatmentRecommendationPanel.tsx),
+  // toggled from Window 3 — same pattern as referencePanelOpen above, for
+  // the same two reasons (toolbar button + useInteractionContext gating).
+  treatmentPanelOpen: boolean;
+  toggleTreatmentPanel: () => void;
+  closeTreatmentPanel: () => void;
 
   // Live from the Window 4 render loop
   fps: number;
@@ -193,6 +206,9 @@ export const useAppStore = create<AppState>((set) => ({
   selectTool: (id) => set({ selectedToolId: id }),
   deselectTool: () => set({ selectedToolId: null }),
 
+  selectedProcedureId: null,
+  selectProcedure: (id) => set({ selectedProcedureId: id }),
+
   precisionMode: "standard",
   setPrecisionMode: (mode) => set({ precisionMode: mode }),
 
@@ -205,6 +221,10 @@ export const useAppStore = create<AppState>((set) => ({
 
   referenceModelId: DEFAULT_ANATOMY_REFERENCE.id,
   selectReferenceModel: (id) => set({ referenceModelId: id }),
+
+  treatmentPanelOpen: false,
+  toggleTreatmentPanel: () => set((state) => ({ treatmentPanelOpen: !state.treatmentPanelOpen })),
+  closeTreatmentPanel: () => set({ treatmentPanelOpen: false }),
 
   fps: 0,
   setFps: (fps) => set({ fps }),

@@ -62,7 +62,18 @@ export type ToolIconName =
   | "Syringe"
   | "Highlighter"
   | "Pipette"
-  | "Pencil";
+  | "Pencil"
+  | "Pill"
+  | "FlaskConical"
+  | "Tag"
+  | "StickyNote"
+  | "Lightbulb"
+  | "Flashlight"
+  | "Lamp"
+  | "Sun"
+  | "Video"
+  | "Aperture"
+  | "Camera";
 
 export interface Tool {
   // Identity (tool-specification.md §6 "Common Tool Properties")

@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react";
-import { Undo2, Redo2, ZoomIn, RotateCw, RefreshCw, Camera, Video, BookOpen, HelpCircle } from "lucide-react";
+import { Undo2, Redo2, ZoomIn, RotateCw, RefreshCw, Camera, Video, BookOpen, Stethoscope, HelpCircle } from "lucide-react";
 import { useAppStore } from "../../store/appStore";
 import type { ToolbarActionId } from "../../interaction/types";
 import type { SessionState, SessionToolMark } from "../../../../shared/session";
@@ -36,6 +36,8 @@ function GlobalActions({ helpOpen, onToggleHelp }: GlobalActionsProps) {
   const recording = useAppStore((state) => state.recording);
   const referencePanelOpen = useAppStore((state) => state.referencePanelOpen);
   const toggleReferencePanel = useAppStore((state) => state.toggleReferencePanel);
+  const treatmentPanelOpen = useAppStore((state) => state.treatmentPanelOpen);
+  const toggleTreatmentPanel = useAppStore((state) => state.toggleTreatmentPanel);
   const toggleRecording = useAppStore((state) => state.toggleRecording);
   const pushNotification = useAppStore((state) => state.pushNotification);
   const registerToolbarAction = useAppStore((state) => state.registerToolbarAction);
@@ -87,6 +89,7 @@ function GlobalActions({ helpOpen, onToggleHelp }: GlobalActionsProps) {
     registerToolbarAction("save-snapshot", onSaveSnapshot);
     registerToolbarAction("record", () => useAppStore.getState().toggleRecording());
     registerToolbarAction("anatomy-reference", () => useAppStore.getState().toggleReferencePanel());
+    registerToolbarAction("treatment-recommendation", () => useAppStore.getState().toggleTreatmentPanel());
     registerToolbarAction("help", onToggleHelp);
   }, [registerToolbarAction, onSaveSnapshot, onToggleHelp]);
 
@@ -168,6 +171,15 @@ function GlobalActions({ helpOpen, onToggleHelp }: GlobalActionsProps) {
         onClick={toggleReferencePanel}
       >
         <BookOpen size={16} strokeWidth={1.75} />
+      </button>
+      <button
+        type="button"
+        className={buttonClassName("treatment-recommendation", treatmentPanelOpen)}
+        title={treatmentPanelOpen ? "Close Treatment Recommendation" : "Treatment Recommendation"}
+        data-toolbar-action-id="treatment-recommendation"
+        onClick={toggleTreatmentPanel}
+      >
+        <Stethoscope size={16} strokeWidth={1.75} />
       </button>
       <button
         type="button"

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { resolveIntent } from "./resolveIntent";
 import { useAppStore } from "../store/appStore";
 import { TOOLS } from "../data/tools";
+import { toolEquippedMessage } from "../scene/toolAction";
 import type { GestureEvent, Hand } from "../gesture/types";
 import type { InteractionContext } from "./types";
 
@@ -72,7 +73,7 @@ export function useIntentDispatcher(enabled: boolean) {
         const toolId = intent.payload.toolId;
         selectTool(toolId);
         const tool = TOOLS.find((t) => t.id === toolId);
-        if (tool) pushNotification(`Tool Selected: ${tool.name}`, "success");
+        if (tool) pushNotification(toolEquippedMessage(tool), "success");
       } else if (intent.name === "spawn-or-move-tool-proxy") {
         const currentOwner = useAppStore.getState().toolProxyOwnerHand;
         if (currentOwner === null || currentOwner === hand || hand === "right") {

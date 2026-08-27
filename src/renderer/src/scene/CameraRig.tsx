@@ -97,7 +97,10 @@ function CameraRig() {
       <OrbitControls
         ref={controlsRef}
         enableDamping
-        dampingFactor={0.08}
+        dampingFactor={0.05}
+        rotateSpeed={0.6}
+        zoomSpeed={0.6}
+        panSpeed={0.6}
         minDistance={1.5}
         maxDistance={15}
         target={[0, 0, 0]}

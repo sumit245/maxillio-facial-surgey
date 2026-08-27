@@ -1,3 +1,5 @@
+import type { ConditionType, ConditionSeverity } from "../../../shared/recommendation";
+
 /**
  * patient-model-specification.md §5.1 "Facial Features" (added this round
  * after reviewing real anatomical reference models — see that section's
@@ -79,6 +81,19 @@ export interface Tooth {
   metadata?: { implantStatus?: "natural" | "implant" | "missing" };
 }
 
+/** patient-model-specification.md §18 "Pathology Module" — a flagged
+ * condition on this patient, optionally linked to a specific tooth or
+ * anatomical region. Drives TreatmentRecommendationPanel's pre-fill and
+ * the request context sent to the recommendation IPC call. */
+export interface PatientCondition {
+  id: string;
+  type: ConditionType;
+  toothId?: ToothId;
+  regionId?: AnatomicalRegionId;
+  severity?: ConditionSeverity;
+  notes?: string;
+}
+
 /** data-model.md §8 Patient entity — UserID/ProcedureID omitted, no
  * user/procedure system exists yet. */
 export interface Patient {
@@ -88,6 +103,7 @@ export interface Patient {
   anatomyVersion: string;
   regions: AnatomicalRegion[];
   teeth: Tooth[];
+  conditions: PatientCondition[];
 }
 
 export interface ToolMark {

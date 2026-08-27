@@ -2,6 +2,7 @@ import { useEffect, type RefObject } from "react";
 import { useHandLandmarker } from "./useHandLandmarker";
 import { useAppStore } from "../store/appStore";
 import { bucketHandResults } from "./bucketHandResults";
+import { createLowLightEnhancer } from "./lowLightEnhance";
 
 /**
  * Drives MediaPipe detection off the same visible <video> CameraView.tsx
@@ -27,11 +28,13 @@ export function useHandTracking(videoRef: RefObject<HTMLVideoElement | null>, en
     }
 
     let rafId: number;
+    const enhancer = createLowLightEnhancer();
 
     const tick = () => {
       const video = videoRef.current;
       if (video && video.readyState >= 2) {
-        const result = landmarker.detectForVideo(video, performance.now());
+        const frame = enhancer.process(video) ?? video;
+        const result = landmarker.detectForVideo(frame, performance.now());
         const { left, right } = bucketHandResults(result.landmarks, result.handedness);
         setHandLandmarks("left", left?.landmarks ?? null, left?.confidence ?? null);
         setHandLandmarks("right", right?.landmarks ?? null, right?.confidence ?? null);

@@ -48,15 +48,16 @@ interface ArchConfig {
   biteY: number;
 }
 
-// Independently-authored dental-arch curves (a simple parametric U-shape,
-// not derived from Mandible.tsx's torus geometry — reusing that mesh's
-// exact rotated-torus math would need replicating a rotation matrix by
-// hand, a real error risk for 32 downstream positions; this curve is
-// visually tuned against P8's rendered result instead) — tuned so lower
-// teeth sit just above the Mandible torus and upper teeth just below the
-// new Maxilla region (see data/patient.ts).
-const LOWER_ARCH: ArchConfig = { frontZ: 0.35, depth: 0.28, radius: 0.28, biteY: -0.08 };
-const UPPER_ARCH: ArchConfig = { frontZ: 0.33, depth: 0.26, radius: 0.26, biteY: 0.02 };
+// Dental-arch curves (a simple parametric U-shape), calibrated against
+// the real "teeth" material's world-space AABB in human_mouth_detailed.glb
+// (x:[-0.12,0.12] y:[-0.14,0.18] z:[0.15,0.43] after PatientMouth.tsx's
+// scale 1.53 / position [0,0.065,0.245] — see data/patient.ts's
+// calibration note) rather than the old primitive Mandible torus this
+// project no longer renders. frontZ/radius place the central incisor at
+// the arch's real frontmost/widest reach; biteY splits the combined
+// upper+lower teeth mesh at its vertical midpoint (~y=0.02).
+const LOWER_ARCH: ArchConfig = { frontZ: 0.4, depth: 0.26, radius: 0.11, biteY: -0.05 };
+const UPPER_ARCH: ArchConfig = { frontZ: 0.41, depth: 0.27, radius: 0.12, biteY: 0.02 };
 
 function archPosition(
   arch: ArchConfig,

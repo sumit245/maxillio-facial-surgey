@@ -22,6 +22,17 @@ import {
   Highlighter,
   Pipette,
   Pencil,
+  Pill,
+  FlaskConical,
+  Tag,
+  StickyNote,
+  Lightbulb,
+  Flashlight,
+  Lamp,
+  Sun,
+  Video,
+  Aperture,
+  Camera,
   type LucideIcon,
 } from "lucide-react";
 import type { Tool, ToolIconName } from "../../types/tool";
@@ -51,6 +62,17 @@ const ICONS: Record<ToolIconName, LucideIcon> = {
   Highlighter,
   Pipette,
   Pencil,
+  Pill,
+  FlaskConical,
+  Tag,
+  StickyNote,
+  Lightbulb,
+  Flashlight,
+  Lamp,
+  Sun,
+  Video,
+  Aperture,
+  Camera,
 };
 
 interface ToolCardProps {
