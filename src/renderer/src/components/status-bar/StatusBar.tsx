@@ -2,6 +2,7 @@ import { useAppStore } from "../../store/appStore";
 import { TOOLS } from "../../data/tools";
 import { PROCEDURES } from "../../data/procedures";
 import { GESTURE_LABEL } from "../../gesture/types";
+import type { GestureName } from "../../gesture/types";
 import type { PrecisionLevel } from "../../types/status";
 import type { ToolContactState } from "../../scene/toolContactState";
 import StatusItem from "./StatusItem";
@@ -54,15 +55,22 @@ function StatusBar() {
   const setPrecisionMode = useAppStore((state) => state.setPrecisionMode);
   const recording = useAppStore((state) => state.recording);
   const fps = useAppStore((state) => state.fps);
-  const leftHand = useAppStore((state) => state.hands.left);
-  const rightHand = useAppStore((state) => state.hands.right);
+  // Primitives, not the `hands.left/right` slot objects: patchHandSlot
+  // (appStore.ts) allocates a fresh slot every landmark write, so subscribing
+  // to the slot re-rendered this bar — and all 12 StatusItems, plus the
+  // TOOLS/PROCEDURES scans below — 60x/sec. Nothing here displays a
+  // per-frame-varying value, so with primitives it renders only on real
+  // state changes.
+  const leftTracking = useAppStore((state) => state.hands.left.landmarks !== null);
+  const rightTracking = useAppStore((state) => state.hands.right.landmarks !== null);
+  const leftGesture = useAppStore((state) => state.hands.left.activeGesture?.name ?? null);
+  const rightGesture = useAppStore((state) => state.hands.right.activeGesture?.name ?? null);
   const toolContactState = useAppStore((state) => state.toolContactState);
 
   const selectedTool = TOOLS.find((tool) => tool.id === selectedToolId);
   const selectedProcedure = PROCEDURES.find((procedure) => procedure.id === selectedProcedureId);
-  const trackingLabel = (landmarks: unknown) => (landmarks ? "Tracking" : "No hand detected");
-  const gestureLabel = (gesture: (typeof leftHand)["activeGesture"]) =>
-    gesture ? GESTURE_LABEL[gesture.name] : "—";
+  const trackingLabel = (tracking: boolean) => (tracking ? "Tracking" : "No hand detected");
+  const gestureLabel = (gesture: GestureName | null) => (gesture ? GESTURE_LABEL[gesture] : "—");
 
   const cyclePrecision = () => {
     const nextIndex = (PRECISION_CYCLE.indexOf(precisionMode) + 1) % PRECISION_CYCLE.length;
@@ -71,10 +79,10 @@ function StatusBar() {
 
   return (
     <div className={styles.bar}>
-      <StatusItem label="L Tracking">{trackingLabel(leftHand.landmarks)}</StatusItem>
-      <StatusItem label="R Tracking">{trackingLabel(rightHand.landmarks)}</StatusItem>
-      <StatusItem label="L Gesture">{gestureLabel(leftHand.activeGesture)}</StatusItem>
-      <StatusItem label="R Gesture">{gestureLabel(rightHand.activeGesture)}</StatusItem>
+      <StatusItem label="L Tracking">{trackingLabel(leftTracking)}</StatusItem>
+      <StatusItem label="R Tracking">{trackingLabel(rightTracking)}</StatusItem>
+      <StatusItem label="L Gesture">{gestureLabel(leftGesture)}</StatusItem>
+      <StatusItem label="R Gesture">{gestureLabel(rightGesture)}</StatusItem>
       <StatusItem label="Camera">{CAMERA_LABEL[cameraStatus]}</StatusItem>
       <StatusItem label="Selected Tool">{selectedTool ? selectedTool.name : "None"}</StatusItem>
       <StatusItem label="Tool State">{TOOL_STATE_LABEL[toolContactState]}</StatusItem>

@@ -11,7 +11,10 @@ function SurgicalWorkspaceWindow() {
 
   return (
     <PanelFrame title="Surgery Simulation" variant="workspace">
-      <div className={styles.canvasHost}>
+      {/* data-window lets useInteractionContext find THIS canvas. A bare
+          querySelector("canvas") returned the gesture panel's skeleton
+          overlay instead, since Window 1 renders first. */}
+      <div className={styles.canvasHost} data-window="workspace">
         <Scene />
         {referencePanelOpen ? <AnatomyReferencePanel /> : null}
         {treatmentPanelOpen ? <TreatmentRecommendationPanel /> : null}

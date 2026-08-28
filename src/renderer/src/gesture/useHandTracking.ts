@@ -2,6 +2,7 @@ import { useEffect, type RefObject } from "react";
 import { useHandLandmarker } from "./useHandLandmarker";
 import { useAppStore } from "../store/appStore";
 import { bucketHandResults } from "./bucketHandResults";
+import { mirrorHandDetections } from "./mirrorDetections";
 import { createLowLightEnhancer } from "./lowLightEnhance";
 
 /**
@@ -35,7 +36,11 @@ export function useHandTracking(videoRef: RefObject<HTMLVideoElement | null>, en
       if (video && video.readyState >= 2) {
         const frame = enhancer.process(video) ?? video;
         const result = landmarker.detectForVideo(frame, performance.now());
-        const { left, right } = bucketHandResults(result.landmarks, result.handedness);
+        // Raw camera frame in, so MediaPipe's handedness arrives inverted and
+        // x runs opposite to the mirrored self-view. mirrorHandDetections
+        // fixes both together — see the invariant in that module.
+        const mirrored = mirrorHandDetections(result.landmarks, result.handedness);
+        const { left, right } = bucketHandResults(mirrored.landmarks, mirrored.handedness);
         setHandLandmarks("left", left?.landmarks ?? null, left?.confidence ?? null);
         setHandLandmarks("right", right?.landmarks ?? null, right?.confidence ?? null);
         // O8's latency measurement start point — only a genuine detection

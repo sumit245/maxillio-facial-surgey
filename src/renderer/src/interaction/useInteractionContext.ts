@@ -1,7 +1,8 @@
-import { useEffect, type RefObject } from "react";
+import { useEffect } from "react";
 import { useAppStore } from "../store/appStore";
-import type { Hand, Landmark } from "../gesture/types";
+import type { Hand } from "../gesture/types";
 import type { ToolbarActionId } from "./types";
+import type { ToolCategory } from "../types/tool";
 
 function pointInRect(point: { x: number; y: number }, rect: DOMRect): boolean {
   return point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom;
@@ -9,55 +10,54 @@ function pointInRect(point: { x: number; y: number }, rect: DOMRect): boolean {
 
 /**
  * interaction-model.md §7 — only one context active at a time per hand.
- * Derives each hand's context from its index-fingertip position (converted
- * to viewport coordinates via the video's own bounding rect) hit-tested
- * against Window 4's canvas, Window 2's tool-palette region, and Window 3's
- * context-toolbar region. Window 2/3 are DOM (data-window="tool-palette"/
- * "context-toolbar" on their container, data-tool-card-id/data-toolbar-
- * action-id on each item), Window 4 is a <canvas> — two different
- * hit-testing mechanisms because they're two different kinds of elements.
+ * Hit-tests each hand's screen point (computed upstream by
+ * useHandScreenPoints, in viewport CSS px) against Window 4's canvas,
+ * Window 2's tool-palette and category-tab regions, and Window 3's
+ * context-toolbar region. Window 2/3 are DOM (data-window=... on their
+ * containers, data-tool-card-id / data-tool-category-id /
+ * data-toolbar-action-id on each item), Window 4 is a <canvas> — two
+ * different hit-testing mechanisms because they're two different kinds of
+ * element.
  *
- * The canvas/tool-palette/toolbar DOM lookups happen once per effect run
- * (not once per hand) since each window has exactly one such element
- * regardless of hand count — only the per-hand screen-point and hit-test
- * comparison repeats.
+ * The region lookups happen once per effect run (not once per hand) since
+ * each window has exactly one such element regardless of hand count — only
+ * the per-hand hit-test comparison repeats.
  */
-export function useInteractionContext(videoRef: RefObject<HTMLVideoElement | null>, enabled: boolean) {
-  const leftLandmarks = useAppStore((state) => state.hands.left.landmarks);
-  const rightLandmarks = useAppStore((state) => state.hands.right.landmarks);
+export function useInteractionContext(enabled: boolean) {
+  const leftScreenPoint = useAppStore((state) => state.hands.left.screenPoint);
+  const rightScreenPoint = useAppStore((state) => state.hands.right.screenPoint);
   const selectedToolId = useAppStore((state) => state.selectedToolId);
   const referencePanelOpen = useAppStore((state) => state.referencePanelOpen);
   const treatmentPanelOpen = useAppStore((state) => state.treatmentPanelOpen);
-  const setHandScreenPoint = useAppStore((state) => state.setHandScreenPoint);
   const setCanvasRect = useAppStore((state) => state.setCanvasRect);
   const setInteractionContext = useAppStore((state) => state.setInteractionContext);
 
   useEffect(() => {
-    const videoRect = videoRef.current?.getBoundingClientRect() ?? null;
-    const canvas = document.querySelector("canvas");
-    const canvasRect = canvas?.getBoundingClientRect() ?? null;
+    // Scoped to the workspace: a bare querySelector("canvas") returned
+    // HandSkeletonOverlay's canvas instead (Window 1 renders first), which
+    // made canvasRect equal the camera panel's rect. Since the hand point
+    // used to be confined to that same rect, the canvas branch below matched
+    // unconditionally and the palette/toolbar branches were unreachable.
+    // Prefer the canvas itself over its host: HandToolProjector derives NDC
+    // from this rect, so host padding/border would silently skew the
+    // projection.
+    const workspaceHost = document.querySelector('[data-window="workspace"]');
+    const workspaceCanvas = workspaceHost?.querySelector("canvas") ?? null;
+    const canvasRect = (workspaceCanvas ?? workspaceHost)?.getBoundingClientRect() ?? null;
     setCanvasRect(canvasRect);
-    const toolPaletteRegion = document.querySelector('[data-window="tool-palette"]');
-    const toolPaletteRect = toolPaletteRegion?.getBoundingClientRect() ?? null;
-    const toolbarRegion = document.querySelector('[data-window="context-toolbar"]');
-    const toolbarRect = toolbarRegion?.getBoundingClientRect() ?? null;
 
-    const deriveForHand = (hand: Hand, handLandmarks: Landmark[] | null) => {
-      if (!enabled || !handLandmarks) {
-        setHandScreenPoint(hand, null);
+    const toolPaletteRect =
+      document.querySelector('[data-window="tool-palette"]')?.getBoundingClientRect() ?? null;
+    const toolCategoriesRect =
+      document.querySelector('[data-window="tool-categories"]')?.getBoundingClientRect() ?? null;
+    const toolbarRect =
+      document.querySelector('[data-window="context-toolbar"]')?.getBoundingClientRect() ?? null;
+
+    const deriveForHand = (hand: Hand, screenPoint: { x: number; y: number } | null) => {
+      if (!enabled || !screenPoint) {
         setInteractionContext(hand, { kind: "idle" });
         return;
       }
-      // Landmarks exist but the video element isn't ready yet — skip this
-      // hand silently this frame rather than forcing it to idle.
-      if (!videoRect) return;
-
-      const indexTip = handLandmarks[8];
-      const screenPoint = {
-        x: videoRect.left + indexTip.x * videoRect.width,
-        y: videoRect.top + indexTip.y * videoRect.height,
-      };
-      setHandScreenPoint(hand, screenPoint);
 
       // The anatomy reference and treatment recommendation overlays both
       // cover Window 4's canvas (AnatomyReferencePanel.tsx,
@@ -66,6 +66,18 @@ export function useInteractionContext(videoRef: RefObject<HTMLVideoElement | nul
       // spawning/driving a tool proxy the surgeon can't even see.
       if (canvasRect && !referencePanelOpen && !treatmentPanelOpen && pointInRect(screenPoint, canvasRect)) {
         setInteractionContext(hand, selectedToolId ? { kind: "anatomy-interaction" } : { kind: "camera-navigation" });
+        return;
+      }
+
+      if (toolCategoriesRect && pointInRect(screenPoint, toolCategoriesRect)) {
+        let hoveredCategoryId: ToolCategory | null = null;
+        for (const tab of document.querySelectorAll<HTMLElement>("[data-tool-category-id]")) {
+          if (pointInRect(screenPoint, tab.getBoundingClientRect())) {
+            hoveredCategoryId = (tab.dataset.toolCategoryId as ToolCategory) ?? null;
+            break;
+          }
+        }
+        setInteractionContext(hand, { kind: "tool-category-selection", hoveredCategoryId });
         return;
       }
 
@@ -96,17 +108,15 @@ export function useInteractionContext(videoRef: RefObject<HTMLVideoElement | nul
       setInteractionContext(hand, { kind: "idle" });
     };
 
-    deriveForHand("left", leftLandmarks);
-    deriveForHand("right", rightLandmarks);
+    deriveForHand("left", leftScreenPoint);
+    deriveForHand("right", rightScreenPoint);
   }, [
     enabled,
-    leftLandmarks,
-    rightLandmarks,
-    videoRef,
+    leftScreenPoint,
+    rightScreenPoint,
     selectedToolId,
     referencePanelOpen,
     treatmentPanelOpen,
-    setHandScreenPoint,
     setCanvasRect,
     setInteractionContext,
   ]);

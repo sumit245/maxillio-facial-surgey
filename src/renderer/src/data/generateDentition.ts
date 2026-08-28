@@ -48,16 +48,18 @@ interface ArchConfig {
   biteY: number;
 }
 
-// Dental-arch curves (a simple parametric U-shape), calibrated against
-// the real "teeth" material's world-space AABB in human_mouth_detailed.glb
-// (x:[-0.12,0.12] y:[-0.14,0.18] z:[0.15,0.43] after PatientMouth.tsx's
-// scale 1.53 / position [0,0.065,0.245] — see data/patient.ts's
-// calibration note) rather than the old primitive Mandible torus this
-// project no longer renders. frontZ/radius place the central incisor at
-// the arch's real frontmost/widest reach; biteY splits the combined
-// upper+lower teeth mesh at its vertical midpoint (~y=0.02).
-const LOWER_ARCH: ArchConfig = { frontZ: 0.4, depth: 0.26, radius: 0.11, biteY: -0.05 };
-const UPPER_ARCH: ArchConfig = { frontZ: 0.41, depth: 0.27, radius: 0.12, biteY: 0.02 };
+// Dental-arch curves (a simple parametric U-shape), calibrated against the
+// real "teeth" material's world-space vertices in human_mouth_detailed_
+// aligned.glb under PatientMouth.tsx's scale 4 / position [0,0,0]. The two
+// arches are separated at the vertical gap in the teeth mesh's y histogram
+// (y = -0.0505), which is real here because the asset's jaw is modelled
+// open. Per arch: frontZ is the midline (|x|<0.02) frontmost crown, radius
+// is the widest |x| reached, depth is frontZ minus the z of that widest
+// point, and biteY is the crown-height mid so tooth entities sit on the
+// arch rather than at its occlusal edge. The maxillary occlusal plane is
+// the world origin, hence UPPER_ARCH.biteY just above y=0.
+const LOWER_ARCH: ArchConfig = { frontZ: 0.028, depth: 0.177, radius: 0.137, biteY: -0.1 };
+const UPPER_ARCH: ArchConfig = { frontZ: 0.106, depth: 0.188, radius: 0.131, biteY: 0.035 };
 
 function archPosition(
   arch: ArchConfig,

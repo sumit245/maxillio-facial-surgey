@@ -48,6 +48,16 @@ function GlobalActions({ helpOpen, onToggleHelp }: GlobalActionsProps) {
     (rightContext.kind === "toolbar-interaction" ? rightContext.hoveredActionId : null) ??
     (leftContext.kind === "toolbar-interaction" ? leftContext.hoveredActionId : null);
 
+  /** Resets the camera AND the patient's hand-driven placement. The patient
+   *  can now be rotated and moved by gesture, so a camera-only reset would
+   *  leave a badly-posed patient with no way back. Mirrors applyIntent's
+   *  reset-camera branch, which serves the palm_toward_camera gesture. */
+  const resetView = useCallback(() => {
+    const state = useAppStore.getState();
+    state.cameraApi?.reset();
+    state.resetPatientTransform();
+  }, []);
+
   const onSaveSnapshot = useCallback(async () => {
     // window.api only exists inside a real Electron renderer — see
     // useSessionPersistence.ts's matching guard.
@@ -71,6 +81,7 @@ function GlobalActions({ helpOpen, onToggleHelp }: GlobalActionsProps) {
       recording: state.recording,
       camera,
       toolMarks,
+      patientTransform: state.patientTransform,
     };
     try {
       await window.api.session.save(session);
@@ -85,13 +96,13 @@ function GlobalActions({ helpOpen, onToggleHelp }: GlobalActionsProps) {
     registerToolbarAction("redo", () => {});
     registerToolbarAction("zoom", () => useAppStore.getState().cameraApi?.zoomStep());
     registerToolbarAction("rotate", () => useAppStore.getState().cameraApi?.rotateStep());
-    registerToolbarAction("reset-camera", () => useAppStore.getState().cameraApi?.reset());
+    registerToolbarAction("reset-camera", resetView);
     registerToolbarAction("save-snapshot", onSaveSnapshot);
     registerToolbarAction("record", () => useAppStore.getState().toggleRecording());
     registerToolbarAction("anatomy-reference", () => useAppStore.getState().toggleReferencePanel());
     registerToolbarAction("treatment-recommendation", () => useAppStore.getState().toggleTreatmentPanel());
     registerToolbarAction("help", onToggleHelp);
-  }, [registerToolbarAction, onSaveSnapshot, onToggleHelp]);
+  }, [registerToolbarAction, onSaveSnapshot, onToggleHelp, resetView]);
 
   const buttonClassName = (id: ToolbarActionId, active?: boolean) =>
     [styles.button, active ? styles.buttonActive : "", !active && hoveredActionId === id ? styles.buttonHovered : ""]
@@ -141,7 +152,7 @@ function GlobalActions({ helpOpen, onToggleHelp }: GlobalActionsProps) {
         className={buttonClassName("reset-camera")}
         title="Reset Camera"
         data-toolbar-action-id="reset-camera"
-        onClick={() => cameraApi?.reset()}
+        onClick={resetView}
       >
         <RefreshCw size={16} strokeWidth={1.75} />
       </button>

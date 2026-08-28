@@ -17,11 +17,17 @@ const HAND_COLOR = { left: "#2979ff", right: "#00bcd4" } as const;
 /**
  * Draws the 21 landmark points + connections on top of the video feed, for
  * both hands at once, each in its own color (left blue, right cyan) so
- * they're distinguishable at a glance. Landmarks are normalized [0,1]
- * within the video frame; scaling by the video's *rendered*
- * (clientWidth/Height) size is a close match as long as the video's
- * intrinsic aspect ratio matches its container (object-fit: cover) — a
- * minor known skew edge case otherwise, acceptable for this milestone.
+ * they're distinguishable at a glance.
+ *
+ * Landmarks are normalized [0,1] against the SOURCE frame, but the video is
+ * `object-fit: cover` in a tall 380px panel, so the browser scales the frame
+ * up to cover the box and crops the overflow. Scaling normalized coords by
+ * the rendered box directly (as this did previously) therefore drifted
+ * increasingly toward the frame edges. projectCover reproduces what cover
+ * actually does — uniform max() scale, centred, overflow cropped — so the
+ * drawn skeleton sits on the hand everywhere, not just mid-frame. This
+ * matters more than it used to: the self-view is now the only feedback the
+ * surgeon has about where their hand sits within the trackable region.
  */
 function HandSkeletonOverlay({ videoRef }: HandSkeletonOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -41,6 +47,18 @@ function HandSkeletonOverlay({ videoRef }: HandSkeletonOverlayProps) {
     canvas.height = height;
     ctx.clearRect(0, 0, width, height);
 
+    // Replicate object-fit: cover. Before intrinsic dimensions are known
+    // (readyState 0), fall back to the box so nothing divides by zero.
+    const sourceWidth = video.videoWidth || width;
+    const sourceHeight = video.videoHeight || height;
+    const scale = Math.max(width / sourceWidth, height / sourceHeight);
+    const drawnWidth = sourceWidth * scale;
+    const drawnHeight = sourceHeight * scale;
+    const offsetX = (width - drawnWidth) / 2;
+    const offsetY = (height - drawnHeight) / 2;
+    const toCanvasX = (x: number) => offsetX + x * drawnWidth;
+    const toCanvasY = (y: number) => offsetY + y * drawnHeight;
+
     const draw = (landmarks: Landmark[] | null, color: string) => {
       if (!landmarks) return;
 
@@ -51,15 +69,15 @@ function HandSkeletonOverlay({ videoRef }: HandSkeletonOverlayProps) {
         const start = landmarks[connection.start];
         const end = landmarks[connection.end];
         if (!start || !end) continue;
-        ctx.moveTo(start.x * width, start.y * height);
-        ctx.lineTo(end.x * width, end.y * height);
+        ctx.moveTo(toCanvasX(start.x), toCanvasY(start.y));
+        ctx.lineTo(toCanvasX(end.x), toCanvasY(end.y));
       }
       ctx.stroke();
 
       ctx.fillStyle = color;
       for (const point of landmarks) {
         ctx.beginPath();
-        ctx.arc(point.x * width, point.y * height, 3, 0, Math.PI * 2);
+        ctx.arc(toCanvasX(point.x), toCanvasY(point.y), 3, 0, Math.PI * 2);
         ctx.fill();
       }
     };

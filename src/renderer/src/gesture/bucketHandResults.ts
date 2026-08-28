@@ -30,10 +30,11 @@ export function bucketHandResults(
   for (let i = 0; i < landmarksPerHand.length; i++) {
     const landmarks = landmarksPerHand[i];
     const topCategory = handednessPerHand[i]?.[0];
-    // MediaPipe's "Left"/"Right" is from the subject's own perspective
-    // (mirrored relative to a front-facing camera image) — lowercased
-    // here, not re-mirrored. Unrecognized defaults to "right", matching
-    // this session's existing fallback convention.
+    // Lowercased as-is, never re-interpreted: callers are responsible for
+    // handing in truthful labels. mirrorDetections.ts runs immediately
+    // before this and corrects MediaPipe's raw labels, which are inverted
+    // because it assumes mirrored input and we capture un-mirrored frames.
+    // Unrecognized defaults to "right", matching the existing fallback.
     const hand: Hand = topCategory?.categoryName === "Left" ? "left" : "right";
     const confidence = topCategory?.score ?? 0;
 

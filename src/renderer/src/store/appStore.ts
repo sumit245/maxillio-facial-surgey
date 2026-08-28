@@ -10,10 +10,25 @@ import {
   type ToolbarActionId,
 } from "../interaction/types";
 import type { ToolContactState } from "../scene/toolContactState";
+import type { ToolCategory } from "../types/tool";
 import type { AnatomicalRegionId, ToolMark } from "../types/patient";
 import { DEFAULT_ANATOMY_REFERENCE } from "../data/anatomyReference";
 
 const MAX_TOOL_MARKS = 200;
+
+/** Keeps the patient reachable — see translatePatientBy. */
+const PATIENT_POSITION_LIMIT = 1.5;
+function clampPatientAxis(value: number): number {
+  return Math.min(Math.max(value, -PATIENT_POSITION_LIMIT), PATIENT_POSITION_LIMIT);
+}
+
+/** Positional equality for the canvas rect — DOMRect identity is useless
+ * here because getBoundingClientRect() allocates a new object every call. */
+function rectsEqual(a: DOMRect | null, b: DOMRect | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+}
 
 function patchHandSlot(
   hands: { left: HandSlot; right: HandSlot },
@@ -38,16 +53,62 @@ export interface CameraApi {
   zoomBy: (scale: number) => void;
   /** Continuous pan (P6, Two-Hand Translation) — CSS-px screen-space delta. */
   panBy: (deltaX: number, deltaY: number) => void;
+  /** Converts a CSS-px screen-space delta into a world-space delta along the
+   *  camera's screen plane, for moving the PATIENT rather than the camera.
+   *  Returns [0,0,0] before OrbitControls has mounted. */
+  screenDeltaToWorldDelta: (deltaX: number, deltaY: number) => [number, number, number];
   /** For session save/restore (O6). Null if OrbitControls hasn't mounted yet. */
   getTransform: () => CameraTransform | null;
   setTransform: (position: CameraTransform["position"], target: CameraTransform["target"]) => void;
 }
+
+/**
+ * Rigid placement of the patient in world space (P-gesture "move the
+ * patient"). Rotation is yaw only — the surgeon turns the head on the
+ * table, they don't tumble it.
+ *
+ * Deliberately rigid, with NO scale: HandToolProjector tests the tool tip
+ * against PATIENT's bounding spheres by transforming the tip into patient
+ * space with a quaternion conjugate, which is only valid without scale.
+ * Adding a scale field here would silently invalidate every collision test.
+ */
+export interface PatientTransform {
+  rotationY: number;
+  position: [number, number, number];
+}
+
+export const IDENTITY_PATIENT_TRANSFORM: PatientTransform = {
+  rotationY: 0,
+  position: [0, 0, 0],
+};
 
 interface AppState {
   // Tool selection (tool-specification.md §5/§25: only one active tool)
   selectedToolId: string | null;
   selectTool: (id: string) => void;
   deselectTool: () => void;
+
+  // Which tool-palette category tab is open. Lives here rather than in
+  // ToolPaletteWindow's local state so the gesture pipeline can switch tabs
+  // — otherwise a hand could only ever reach the tools in whichever
+  // category was last chosen with a mouse.
+  activeToolCategory: ToolCategory;
+  setActiveToolCategory: (category: ToolCategory) => void;
+
+  // Which target a hand is currently dwelling on, for the cursor's progress
+  // ring. Changes a few times a second (on target change), never per frame —
+  // the ring itself is a CSS animation, so no progress value is stored.
+  dwellTarget: { hand: Hand; key: string; startedAt: number } | null;
+  setDwellTarget: (target: { hand: Hand; key: string; startedAt: number } | null) => void;
+
+  // Patient placement, driven by navigation gestures when no tool is
+  // equipped. Read imperatively via getState() in PatientTransformGroup and
+  // HandToolProjector — nothing subscribes reactively, so rotating the
+  // patient triggers no React re-renders.
+  patientTransform: PatientTransform;
+  rotatePatientBy: (deltaRadians: number) => void;
+  translatePatientBy: (delta: [number, number, number]) => void;
+  resetPatientTransform: () => void;
 
   // Procedure selection (Procedure tab, data-model.md §7) — informational
   // only, no procedure state machine exists yet (see placeholderStatus
@@ -206,6 +267,40 @@ export const useAppStore = create<AppState>((set) => ({
   selectTool: (id) => set({ selectedToolId: id }),
   deselectTool: () => set({ selectedToolId: null }),
 
+  activeToolCategory: "Cutting",
+  setActiveToolCategory: (category) => set({ activeToolCategory: category }),
+
+  dwellTarget: null,
+  setDwellTarget: (target) =>
+    set((state) =>
+      state.dwellTarget?.key === target?.key && state.dwellTarget?.hand === target?.hand
+        ? {}
+        : { dwellTarget: target },
+    ),
+
+  patientTransform: IDENTITY_PATIENT_TRANSFORM,
+  rotatePatientBy: (deltaRadians) =>
+    set((state) => ({
+      patientTransform: {
+        ...state.patientTransform,
+        rotationY: state.patientTransform.rotationY + deltaRadians,
+      },
+    })),
+  translatePatientBy: (delta) =>
+    set((state) => ({
+      patientTransform: {
+        ...state.patientTransform,
+        // Clamped: without a bound the patient can be pushed out of frame
+        // with no way to find it again short of a reset.
+        position: [
+          clampPatientAxis(state.patientTransform.position[0] + delta[0]),
+          clampPatientAxis(state.patientTransform.position[1] + delta[1]),
+          clampPatientAxis(state.patientTransform.position[2] + delta[2]),
+        ],
+      },
+    })),
+  resetPatientTransform: () => set({ patientTransform: IDENTITY_PATIENT_TRANSFORM }),
+
   selectedProcedureId: null,
   selectProcedure: (id) => set({ selectedProcedureId: id }),
 
@@ -289,7 +384,11 @@ export const useAppStore = create<AppState>((set) => ({
     set((state) => ({ hands: patchHandSlot(state.hands, hand, { activeIntent: intent }) })),
 
   canvasRect: null,
-  setCanvasRect: (rect) => set({ canvasRect: rect }),
+  // Guarded: useInteractionContext re-measures the canvas every tracked
+  // frame and getBoundingClientRect always returns a fresh DOMRect, so an
+  // unguarded set churned the store 60x/sec with an identical rect.
+  setCanvasRect: (rect) =>
+    set((state) => (rectsEqual(state.canvasRect, rect) ? {} : { canvasRect: rect })),
 
   toolProxyActive: false,
   toolProxyPosition: null,

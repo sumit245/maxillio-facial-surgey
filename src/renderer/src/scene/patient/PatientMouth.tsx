@@ -4,18 +4,13 @@ import { Color, Mesh, MeshStandardMaterial } from "three";
 import { MOUTH_MODEL_URL } from "../../gesture/assetPaths";
 import { useAppStore } from "../../store/appStore";
 
-// Both constants are derived from measured geometry, not tuned by eye.
-//
-// SCALE: this asset's dental arch measures 161.6mm across, but a real
-// maxillary arch is ~62mm on a skull of this one's 148.9mm width. At the
-// old 2.2 the mouth was ~44% oversized — wider than the skull housing it.
-// 1.53 is the factor that puts the arch at its anatomical 62mm.
-//
-// POSITION: seats this asset's upper incisal edge onto the skull's own
-// maxillary incisal tip (both located by scanning vertices), so the upper
-// teeth meet the bone that should carry them instead of floating near it.
-const POSITION: [number, number, number] = [0, 0.065, 0.245];
-const SCALE = 1.53;
+// The 0.4247x down-scale, -5.17 deg pitch and seating that used to live
+// here are now baked into human_mouth_detailed_aligned.glb, which shares
+// the skull's frame (see assetPaths.ts). Nothing is left to correct at
+// runtime; SCALE is only the scene's stylised 4x and MUST match
+// PatientSkull.tsx's, or the two halves desynchronise again.
+const POSITION: [number, number, number] = [0, 0, 0];
+const SCALE = 4;
 
 // ui-guidelines.md §8's Warning color — same "something is actively
 // happening here" convention the old Lips.tsx ring used for retraction.
@@ -23,16 +18,20 @@ const RETRACTED_COLOR = new Color("#ffc107");
 const RETRACTED_INTENSITY = 0.4;
 
 /**
- * Adds gum/oral-cavity soft-tissue detail (assets_maxila/human_mouth_
- * detailed.glb, optimized into public/models/patient/) that the primitive
- * scene never had. The source file separates mouth/teeth/wet as three
- * named nodes; all three now render — Dentition.tsx's 32 primitive
- * tooth boxes/cones are gone, so this "teeth_1" node is the only teeth
- * left. This source file isn't at the same real-world scale as the
- * skull's (a Sketchfab display asset, not a to-scale scan) so it gets its
- * own scale factor rather than PatientSkull.tsx's 4x — position/scale
- * here are tuned visually against a running render to sit inside the
- * skull's jaw opening.
+ * Adds gum/oral-cavity soft-tissue detail that the primitive scene never
+ * had, and — since PatientSkull.tsx's asset had its own mandible removed —
+ * supplies the patient's lower jaw. The source file separates mouth/teeth/
+ * wet as three named nodes; all three now render, so this "teeth" node is
+ * the only dentition left.
+ *
+ * The source is a Sketchfab display asset, ~2.35x life size, so it was
+ * co-registered to the skull in Blender rather than eyeballed: its
+ * maxillary occlusal plane was fitted (PCA) and pitched -5.17 deg to match
+ * the skull's, scaled 0.4247 so its 151.5mm upper arch matches the skull's
+ * real 64.3mm one, and seated so both occlusal planes coincide. Residual
+ * median gap between the two occlusal surfaces is 0.2mm over 322 arch
+ * cells. Its jaw is modelled open, which is what makes the oral cavity
+ * reachable for intraoral work.
  *
  * Also takes over Lips.tsx's retraction color feedback (P9's off-hand
  * retraction — appStore.retractedRegions.lips, set by HandToolProjector.

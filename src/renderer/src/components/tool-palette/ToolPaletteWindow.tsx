@@ -1,8 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import PanelFrame from "../../layout/PanelFrame";
 import { TOOLS } from "../../data/tools";
 import { PROCEDURES } from "../../data/procedures";
-import type { ToolCategory } from "../../types/tool";
 import { useAppStore } from "../../store/appStore";
 import ToolCategoryTabs from "./ToolCategoryTabs";
 import ToolCard from "./ToolCard";
@@ -11,7 +10,10 @@ import { toolEquippedMessage } from "../../scene/toolAction";
 import styles from "./tool-palette.module.css";
 
 function ToolPaletteWindow() {
-  const [activeCategory, setActiveCategory] = useState<ToolCategory>("Cutting");
+  // In the store rather than local state so the gesture pipeline can switch
+  // tabs too (applyIntent's select-tool-category).
+  const activeCategory = useAppStore((state) => state.activeToolCategory);
+  const setActiveCategory = useAppStore((state) => state.setActiveToolCategory);
   const selectedToolId = useAppStore((state) => state.selectedToolId);
   const selectTool = useAppStore((state) => state.selectTool);
   const selectedProcedureId = useAppStore((state) => state.selectedProcedureId);
@@ -25,6 +27,9 @@ function ToolPaletteWindow() {
   const hoveredToolId =
     (rightContext.kind === "tool-selection" ? rightContext.hoveredToolId : null) ??
     (leftContext.kind === "tool-selection" ? leftContext.hoveredToolId : null);
+  const hoveredCategoryId =
+    (rightContext.kind === "tool-category-selection" ? rightContext.hoveredCategoryId : null) ??
+    (leftContext.kind === "tool-category-selection" ? leftContext.hoveredCategoryId : null);
 
   const toolsInCategory = useMemo(
     () => TOOLS.filter((tool) => tool.category === activeCategory),
@@ -45,7 +50,7 @@ function ToolPaletteWindow() {
 
   return (
     <PanelFrame title="Tool Palette">
-      <ToolCategoryTabs active={activeCategory} onSelect={setActiveCategory} />
+      <ToolCategoryTabs active={activeCategory} hovered={hoveredCategoryId} onSelect={setActiveCategory} />
       <div className={styles.cardList} data-window="tool-palette">
         {activeCategory === "Procedure" ? (
           PROCEDURES.map((procedure) => (

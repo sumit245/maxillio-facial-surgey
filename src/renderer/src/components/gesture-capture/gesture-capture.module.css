@@ -15,6 +15,12 @@
   width: 100%;
   object-fit: cover;
   display: block;
+  /* Mirrored self-view, so moving a hand right moves it right on screen.
+     Deliberately NOT applied to .skeletonOverlay: mirrorDetections.ts has
+     already flipped the landmark x values, so the overlay draws in mirrored
+     space and lines up over the flipped video. Mirroring both would
+     double-flip the skeleton back off the hand. */
+  transform: scaleX(-1);
 }
 
 .skeletonOverlay {

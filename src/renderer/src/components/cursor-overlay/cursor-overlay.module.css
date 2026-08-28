@@ -8,6 +8,12 @@
 
 .cursor {
   position: absolute;
+  /* Anchored at the origin; the live position comes from a translate3d
+     transform (HandCursorOverlay.tsx) so per-frame movement is composited
+     rather than triggering layout. The negative margins are static and keep
+     the dot centred on the fingertip. */
+  left: 0;
+  top: 0;
   width: 20px;
   height: 20px;
   margin-left: -10px;
@@ -15,6 +21,7 @@
   border-radius: 50%;
   border: 2px solid transparent;
   transition: background-color 0.1s ease;
+  will-change: transform;
 }
 
 .cursorLeft {
@@ -31,4 +38,39 @@
 
 .cursorFilled.cursorRight {
   background: var(--color-hand-right);
+}
+
+/* Dwell countdown. Registering the angle as a typed custom property is what
+   lets it be interpolated — a plain --var in a conic-gradient would jump
+   rather than sweep. The whole ring is therefore CSS-driven: the element is
+   remounted with a new React key to restart it, so no per-frame JS or store
+   write is involved in drawing it. */
+@property --dwell-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.dwellRing {
+  position: absolute;
+  /* Sits just outside the cursor dot so it never obscures the aim point. */
+  inset: -6px;
+  border-radius: 50%;
+  background: conic-gradient(var(--color-tool-hover) var(--dwell-angle), transparent 0);
+  /* Punch out the middle to leave an arc rather than a filled pie. */
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  /* Duration is supplied inline from DWELL_MS, so the ring and the timer
+     that actually fires can never disagree. */
+  animation: dwellSweep linear forwards;
+  pointer-events: none;
+}
+
+@keyframes dwellSweep {
+  from {
+    --dwell-angle: 0deg;
+  }
+  to {
+    --dwell-angle: 360deg;
+  }
 }

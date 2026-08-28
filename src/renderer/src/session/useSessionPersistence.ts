@@ -38,6 +38,14 @@ export function useSessionPersistence(): void {
           toolId: mark.toolId,
         });
       }
+      // Restored before the marks would be looked at, so mark positions
+      // (patient-local) land back on the anatomy in the pose they were made
+      // in. Sessions saved before the patient could move omit this and
+      // correctly stay at identity.
+      if (saved.patientTransform) {
+        store.rotatePatientBy(saved.patientTransform.rotationY);
+        store.translatePatientBy(saved.patientTransform.position);
+      }
       pendingCameraTransform.current = saved.camera;
     });
     return () => {

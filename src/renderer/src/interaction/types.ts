@@ -1,6 +1,6 @@
-import type { ToolId } from "../types/tool";
+import type { ToolCategory, ToolId } from "../types/tool";
 
-/** Window 3's 9 global-action buttons (GlobalActions.tsx) — one stable id
+/** Window 3's 10 global-action buttons (GlobalActions.tsx) — one stable id
  * per button, used for both hand hit-testing (data-toolbar-action-id) and
  * the toolbarActions registry (appStore.ts). */
 export type ToolbarActionId =
@@ -22,6 +22,7 @@ export type ToolbarActionId =
 export type InteractionContext =
   | { kind: "idle" }
   | { kind: "tool-selection"; hoveredToolId: ToolId | null }
+  | { kind: "tool-category-selection"; hoveredCategoryId: ToolCategory | null }
   | { kind: "toolbar-interaction"; hoveredActionId: ToolbarActionId | null }
   | { kind: "camera-navigation" }
   | { kind: "anatomy-interaction" }
@@ -36,11 +37,19 @@ export type InteractionContext =
  * anything subscribed to it (e.g. useIntentDispatcher) re-running on pure
  * churn. A single-frame hand dropout should never spuriously reset state
  * downstream just because a fresh `{kind:"idle"}` literal was created.
+ *
+ * NOTE for future variants: the fallthrough returns true, so any kind
+ * carrying a payload MUST get its own branch here. Omitting one fails
+ * silently and confusingly — the store never updates, so the hover
+ * highlight sticks on whichever item was touched first.
  */
 export function interactionContextsEqual(a: InteractionContext, b: InteractionContext): boolean {
   if (a.kind !== b.kind) return false;
   if (a.kind === "tool-selection" && b.kind === "tool-selection") {
     return a.hoveredToolId === b.hoveredToolId;
+  }
+  if (a.kind === "tool-category-selection" && b.kind === "tool-category-selection") {
+    return a.hoveredCategoryId === b.hoveredCategoryId;
   }
   if (a.kind === "toolbar-interaction" && b.kind === "toolbar-interaction") {
     return a.hoveredActionId === b.hoveredActionId;
@@ -48,7 +57,11 @@ export function interactionContextsEqual(a: InteractionContext, b: InteractionCo
   return true;
 }
 
-export type IntentName = "reset-camera" | "select-tool" | "spawn-or-move-tool-proxy" | "activate-toolbar-action";
+export type IntentName =
+  | "reset-camera"
+  | "select-tool"
+  | "select-tool-category"
+  | "activate-toolbar-action";
 
 /** Field names follow data-model.md §18's Intent entity. */
 export interface Intent {
@@ -58,7 +71,7 @@ export interface Intent {
   priority: number;
   confidence: number;
   status: "pending" | "dispatched";
-  payload?: { toolId?: ToolId; actionId?: ToolbarActionId };
+  payload?: { toolId?: ToolId; actionId?: ToolbarActionId; categoryId?: ToolCategory };
 }
 
 /** simulation-engine.md §24 event system — append-only, same pattern as

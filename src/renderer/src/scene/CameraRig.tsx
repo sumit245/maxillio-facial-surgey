@@ -71,6 +71,23 @@ function CameraRig() {
         controls.target.add(offset);
         controls.update();
       },
+      // Same basis math as panBy, but returning the world delta instead of
+      // applying it to the camera — so a screen-space drag can move the
+      // PATIENT along the screen plane. Lives here because the camera basis
+      // is only available inside the Canvas; exposing it on cameraApi avoids
+      // a second imperative bridge just for this.
+      screenDeltaToWorldDelta: (deltaX, deltaY) => {
+        const controls = controlsRef.current;
+        if (!controls) return [0, 0, 0];
+        const camera = controls.object;
+        const right = new Vector3();
+        const up = new Vector3();
+        camera.matrixWorld.extractBasis(right, up, new Vector3());
+        const offset = right
+          .multiplyScalar(deltaX * PAN_SENSITIVITY)
+          .add(up.multiplyScalar(-deltaY * PAN_SENSITIVITY));
+        return [offset.x, offset.y, offset.z];
+      },
       getTransform: () => {
         const controls = controlsRef.current;
         if (!controls) return null;

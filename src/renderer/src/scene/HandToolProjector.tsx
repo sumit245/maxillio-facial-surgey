@@ -1,7 +1,8 @@
 import { useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Raycaster, Vector2, Vector3, Plane } from "three";
+import { Raycaster, Vector2, Vector3, Plane, Quaternion } from "three";
 import { useAppStore } from "../store/appStore";
+import { resolveProxyOwner } from "../interaction/resolveProxyOwner";
 import { PATIENT } from "../data/patient";
 import { TOOLS } from "../data/tools";
 import { getToolCapsuleDims } from "./toolGeometry";
@@ -37,16 +38,66 @@ const RETRACTION_GESTURES = new Set(["closed_fist"]);
 const RETRACTION_LIFECYCLE_STATES = new Set(["held", "confirmed"]);
 
 const raycaster = new Raycaster();
-const plane = new Plane(new Vector3(0, 0, 1), -FIXED_DEPTH_Z);
+const plane = new Plane();
 const ndc = new Vector2();
 const worldPoint = new Vector3();
 const retractionWorldPoint = new Vector3();
 const regionCenter = new Vector3();
+const localPoint = new Vector3();
+const retractionLocalPoint = new Vector3();
+const planePoint = new Vector3();
+const planeNormal = new Vector3();
+const patientQuaternion = new Quaternion();
+const patientPosition = new Vector3();
+const yAxis = new Vector3(0, 1, 0);
+
+/**
+ * Rebuilds the projection plane each frame so it always faces the camera
+ * and always passes through the patient's own working depth.
+ *
+ * It used to be a fixed world plane (normal +Z at z=0.4). That silently
+ * degenerated in two ways: orbiting the camera made the ray near-parallel
+ * to the plane, so intersectPlane returned nothing or a wildly distant
+ * point; and once the patient could be rotated, the anatomy simply left the
+ * plane while the instrument stayed pinned to it. Anchoring the plane to
+ * the patient and facing it at the camera means hand motion maps 1:1 to
+ * screen motion at the anatomy's depth, for any camera and any patient pose.
+ */
+function updateProjectionPlane(
+  camera: { getWorldDirection: (target: Vector3) => Vector3 },
+  transform: { rotationY: number; position: [number, number, number] },
+): void {
+  patientQuaternion.setFromAxisAngle(yAxis, transform.rotationY);
+  patientPosition.set(...transform.position);
+  planePoint.set(0, 0, FIXED_DEPTH_Z).applyQuaternion(patientQuaternion).add(patientPosition);
+  camera.getWorldDirection(planeNormal);
+  plane.setFromNormalAndCoplanarPoint(planeNormal, planePoint);
+}
+
+/**
+ * World -> patient-local. PATIENT's bounding spheres are authored in the
+ * patient's own frame, so once the patient can be moved the tool tip has to
+ * come into that frame before any distance test.
+ *
+ * Uses the quaternion conjugate rather than a Matrix4 inverse: cheaper, and
+ * it makes the rigid-only assumption explicit — this is wrong the moment
+ * anyone puts a scale on the patient group, which is why
+ * PatientTransformGroup forbids one.
+ */
+function worldToPatientLocal(
+  world: Vector3,
+  transform: { rotationY: number; position: [number, number, number] },
+  target: Vector3,
+): Vector3 {
+  patientQuaternion.setFromAxisAngle(yAxis, transform.rotationY);
+  patientPosition.set(...transform.position);
+  return target.copy(world).sub(patientPosition).applyQuaternion(patientQuaternion.conjugate());
+}
 
 /** Shared by the owner-hand pass and the off-hand retraction pass — the
- * same "viewport point -> NDC -> raycast -> fixed-depth-plane world point"
- * sequence, writing into a caller-supplied scratch vector so each pass
- * keeps its own result without the two overwriting each other. */
+ * same "viewport point -> NDC -> raycast -> plane world point" sequence,
+ * writing into a caller-supplied scratch vector so each pass keeps its own
+ * result without the two overwriting each other. */
 function projectHandToWorld(
   point: { x: number; y: number },
   rect: DOMRect,
@@ -88,25 +139,44 @@ function HandToolProjector() {
 
   useFrame(() => {
     const state = useAppStore.getState();
+    const patientTransform = state.patientTransform;
+
+    // Ownership is now derived every frame from where each hand is, rather
+    // than granted by a confirmed gesture — that's what lets the instrument
+    // follow the hand continuously instead of only existing mid-pinch.
+    const ownerHand = state.selectedToolId
+      ? resolveProxyOwner(
+          { context: state.hands.left.interactionContext, gesture: state.hands.left.activeGesture },
+          { context: state.hands.right.interactionContext, gesture: state.hands.right.activeGesture },
+          state.toolProxyOwnerHand,
+        )
+      : null;
+    if (state.toolProxyOwnerHand !== ownerHand) state.setToolProxyOwnerHand(ownerHand);
+    const proxyActive = ownerHand !== null;
+    if (state.toolProxyActive !== proxyActive) state.setToolProxyActive(proxyActive);
+
+    // Must precede every projectHandToWorld call below — the plane depends
+    // on both the live camera orientation and the patient's current pose.
+    updateProjectionPlane(camera, patientTransform);
 
     // Off-hand retraction (P9) — interaction-model.md §29's "tissue
     // retraction with one hand while operating with the other." Only
-    // engages once right genuinely owns the shared proxy (the precedence
-    // rule that lets closed_fist mean two different things safely — see
-    // useIntentDispatcher.ts's arbitration comment): with right absent,
-    // left's closed_fist already flows through the normal proxy-spawn
-    // path instead.
+    // engages once right genuinely owns the shared proxy, the precedence
+    // rule that lets closed_fist mean two different things safely.
     const leftScreenPoint = state.hands.left.screenPoint;
     const leftGesture = state.hands.left.activeGesture;
     let currentlyRetracting = false;
-    if (state.toolProxyOwnerHand === "right" && leftScreenPoint && state.canvasRect) {
+    if (ownerHand === "right" && leftScreenPoint && state.canvasRect) {
       if (projectHandToWorld(leftScreenPoint, state.canvasRect, camera, retractionWorldPoint)) {
+        // Into the patient's frame before measuring — the regions below are
+        // authored in patient-local coordinates.
+        worldToPatientLocal(retractionWorldPoint, patientTransform, retractionLocalPoint);
         let nearestRetractableId: AnatomicalRegionId | null = null;
         let nearestRetractableDistance = Infinity;
         for (const region of PATIENT.regions) {
           if (!region.retractable) continue;
           regionCenter.set(...region.boundingSphere.center);
-          const surfaceDistance = retractionWorldPoint.distanceTo(regionCenter) - region.boundingSphere.radius;
+          const surfaceDistance = retractionLocalPoint.distanceTo(regionCenter) - region.boundingSphere.radius;
           if (surfaceDistance < nearestRetractableDistance) {
             nearestRetractableDistance = surfaceDistance;
             nearestRetractableId = region.id;
@@ -131,9 +201,9 @@ function HandToolProjector() {
       retractedRegionId.current = null;
     }
 
-    const hand = state.toolProxyOwnerHand;
+    const hand = ownerHand;
     const handScreenPoint = hand ? state.hands[hand].screenPoint : null;
-    if (!state.toolProxyActive || !hand || !handScreenPoint || !state.canvasRect) {
+    if (!proxyActive || !hand || !handScreenPoint || !state.canvasRect) {
       if (wasColliding.current) {
         wasColliding.current = false;
         state.setCollisionActive(false);
@@ -149,12 +219,16 @@ function HandToolProjector() {
 
     const toolRadius = getToolCapsuleDims(state.selectedToolId).radius;
 
+    // Into the patient's frame once, then every region/tooth test below is
+    // the original untransformed comparison.
+    worldToPatientLocal(worldPoint, patientTransform, localPoint);
+
     let nearestRegionId: AnatomicalRegionId | null = null;
     let nearestRegionName = "";
     let nearestSurfaceDistance = Infinity;
     for (const region of [...PATIENT.regions, ...PATIENT.teeth]) {
       regionCenter.set(...region.boundingSphere.center);
-      const surfaceDistance = worldPoint.distanceTo(regionCenter) - region.boundingSphere.radius;
+      const surfaceDistance = localPoint.distanceTo(regionCenter) - region.boundingSphere.radius;
       if (surfaceDistance < nearestSurfaceDistance) {
         nearestSurfaceDistance = surfaceDistance;
         nearestRegionId = region.id;
@@ -212,7 +286,10 @@ function HandToolProjector() {
         lastMarkTime.current = now;
         state.pushToolMark({
           regionId: nearestRegionId,
-          position: [worldPoint.x, worldPoint.y, worldPoint.z],
+          // Patient-local, not world: ToolMarks renders inside
+          // PatientTransformGroup, so a mark stays on the tissue it was made
+          // in when the patient is later turned or moved.
+          position: [localPoint.x, localPoint.y, localPoint.z],
           toolId: state.selectedToolId ?? "",
         });
       }

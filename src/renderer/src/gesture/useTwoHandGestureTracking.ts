@@ -88,7 +88,15 @@ export function useTwoHandGestureTracking(enabled: boolean): void {
       state.setInteractionContext("left", { kind: "two-hand-navigation" });
       state.setInteractionContext("right", { kind: "two-hand-navigation" });
     } else if (classification.gesture === "two-hand-translation") {
-      state.cameraApi?.panBy(classification.midpointDelta.x, classification.midpointDelta.y);
+      // Moves the PATIENT, not the camera: dragging both hands right should
+      // slide the patient right, which is the opposite sign to panning the
+      // camera right. Zoom stays a camera dolly above — scaling a patient
+      // isn't anatomically meaningful.
+      const delta = state.cameraApi?.screenDeltaToWorldDelta(
+        classification.midpointDelta.x,
+        classification.midpointDelta.y,
+      );
+      if (delta) state.translatePatientBy(delta);
       state.setInteractionContext("left", { kind: "two-hand-navigation" });
       state.setInteractionContext("right", { kind: "two-hand-navigation" });
     }

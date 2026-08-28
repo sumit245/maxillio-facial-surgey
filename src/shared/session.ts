@@ -18,6 +18,12 @@ export interface SessionCameraTransform {
   target: [number, number, number];
 }
 
+/** Rigid patient placement — yaw plus translation, no scale. */
+export interface SessionPatientTransform {
+  rotationY: number;
+  position: [number, number, number];
+}
+
 /** App-managed session snapshot — persisted to userData/session.json (main/session.ts). */
 export interface SessionState {
   sessionId: string;
@@ -28,4 +34,9 @@ export interface SessionState {
   recording: boolean;
   camera: SessionCameraTransform;
   toolMarks: SessionToolMark[];
+  /** Optional for backward compatibility: sessions saved before the patient
+   *  could be moved were always at the identity transform, and toolMarks
+   *  from those saves are already in patient-local coordinates because local
+   *  and world coincided. Absent therefore restores correctly as identity. */
+  patientTransform?: SessionPatientTransform;
 }
