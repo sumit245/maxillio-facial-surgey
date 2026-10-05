@@ -18,7 +18,8 @@ import { generateDentition } from "./generateDentition";
  *   - maxilla: the skull's alveolar process and hard palate, i.e. every
  *     vertex within y <= 0.12 of the occlusal plane.
  *   - mandible: the SKULL's own mandible was removed from the aligned
- *     asset (it is kept in human_skull_mandible.glb), so the lower jaw is
+ *     asset (it survives as an object in patient_head_aligned.blend), so
+ *     the lower jaw is
  *     PatientMouth.tsx's. Scoped to that asset's lower dental arch, which
  *     hangs open — hence the negative y and posterior z.
  *   - lips: the mouth asset's soft tissue anterior of the origin (z > 0);

@@ -14,13 +14,16 @@ export const HAND_LANDMARKER_MODEL_URL = `${import.meta.env.BASE_URL}models/hand
  * textures resized/webp) copies of the originals in assets_maxila/.
  *
  * The *_aligned.glb pair replaces the raw human_skull.glb / human_mouth_
- * detailed.glb (both still on disk). They were co-registered in Blender so
+ * detailed.glb, whose originals live in assets_maxila/ (outside public/, so
+ * they are not bundled into the app). They were co-registered in Blender so
  * they share ONE world frame: +Y up, face toward +Z, life-size in metres,
  * origin at the centre of the maxillary dental arch on the occlusal plane.
  * Both therefore load at position [0,0,0] rotation [0,0,0] and only need a
- * shared stylisation scale. The skull's own mandible was split off into
- * human_skull_mandible.glb (unused) because the mouth asset supplies an
- * open lower jaw; keeping both gave the patient two mandibles.
+ * shared stylisation scale. The skull's own mandible was split off and
+ * discarded because the mouth asset supplies an open lower jaw; keeping both
+ * gave the patient two mandibles. Re-exportable from patient_head_aligned
+ * .blend, which retains it as a separate object, if a closed jaw is ever
+ * wanted.
  */
 export const SKULL_MODEL_URL = `${import.meta.env.BASE_URL}models/patient/human_skull_aligned.glb`;
 export const MOUTH_MODEL_URL = `${import.meta.env.BASE_URL}models/patient/human_mouth_detailed_aligned.glb`;

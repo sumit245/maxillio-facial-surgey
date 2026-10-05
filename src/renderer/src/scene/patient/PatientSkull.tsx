@@ -17,10 +17,10 @@ const SCALE = 4;
  * Replaces Cranium.tsx/Maxilla.tsx's primitive sphere/capsule (P8) with a
  * real segmented-skull mesh. The source measures 147.7 x 219.1 x 125.1 mm
  * vertex-to-chin — a real, life-size adult skull that DOES include a
- * mandible in occlusion. The aligned asset drops that mandible (split out
- * to human_skull_mandible.glb) so PatientMouth.tsx's open jaw is the only
- * lower jaw in the scene; what remains here is cranium + maxilla, 183 mm
- * from vertex to the maxillary occlusal plane.
+ * mandible in occlusion. The aligned asset drops that mandible (kept as a
+ * separate object in patient_head_aligned.blend) so PatientMouth.tsx's open
+ * jaw is the only lower jaw in the scene; what remains here is cranium +
+ * maxilla, 183 mm from vertex to the maxillary occlusal plane.
  *
  * The z-fighting "_Clearcoat" duplicate the raw asset shipped is gone too —
  * the aligned file carries a single opaque surface — so the runtime filter
